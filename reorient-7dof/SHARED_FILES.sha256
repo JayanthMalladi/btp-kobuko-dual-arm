@@ -1,0 +1,28 @@
+# Files SHARED byte for byte between the sections - one robot, one set of reflexes.
+# This manifest is IDENTICAL in every section; each suite fails if its copy of a file in
+# a group it belongs to does not match.
+#   all   every section: the IK, the planner and world model, the trajectory sender, the
+#         wall fit, the parked pose and transits (motion), every task primitive (node_base)
+#   flip  the sections that stand objects up - reorient, perceive and navigate: the
+#         stand-up choreography, the stand-up cycle (flip_task) and the verification
+#   sense the sections that look - perceive and navigate: the camera model and fit
+#         (vision), the image pipeline (detect), the look pose, the perception node and
+#         the seeing half of the task node (sense_task)
+# The source of truth for all and flip is reorient-7dof/src/reorient_behavior/
+# reorient_behavior; for sense, perceive-7dof/src/perceive_behavior/perceive_behavior.
+# After editing a shared file there, copy it to the sections in its group, regenerate:
+#   shasum -a 256 <file>   (sha256sum on Linux) for each, with its group appended.
+a3f26179584ba9c6c05b42cd1d3f98e2ee8e94602b9ef70994319356e5491426  ik.py  all
+d72236a8cd338fcb2b30923503f54fcef2118301bf9849292f21803ee9460629  collision.py  all
+dfb2fb7dd2b9e211b6ebf96fac1feff7cd7fe2225de69cda9ed28588d1008b37  arm_commander.py  all
+1faaccf0b285784a3e9535a89e8d712031a282712f6e6955b186b91776892716  wall_ref.py  all
+53acd94ba09744b681efe67838053f1b4592ee6ca690dc168f0bf2306174d2fa  motion.py  all
+f63a15f03e9a2577309661bdbe90ee8ded4de565255e12e21b54a45aff9156f8  node_base.py  all
+60252d4cff58dc9c45591e4000f0c9ec824eb82005622dcf33b8f2e144704c4a  choreography.py  flip
+b554721f9ff39835623f1a3267160be1e97d46669dbdde267d3563edd1cda746  flip_task.py  flip
+c9946f050f344af5b368cf1bad249ad66ffed82a5b41a8e5c5939d156a28800e  verify_node.py  flip
+bb8a721cbae52da6ba0bfeb99186c412955009310212834dd65b234c522899af  vision.py  sense
+0db25778294873855fe81a206c66805da3522c998719a8ff9037ebfa1521e495  detect.py  sense
+98fe28c6252b15227bfa2ba463bd672b72bb723a92f2727c320e61044a58b13f  looking.py  sense
+af7f30d4342ef7f1507bf1a300aca2f62cee0f7fdbc94f7194e65e885a49421a  perception_node.py  sense
+264d0d3ff313b264ea70862333307992f9f09294065ad66220369a3708cd3ce5  sense_task.py  sense

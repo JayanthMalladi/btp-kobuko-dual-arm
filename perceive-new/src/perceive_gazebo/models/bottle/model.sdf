@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!-- bottle: orange bottle, 90 mm diameter x 240 mm
+       Sized so that lying on the floor its centre is 0.045 m up. That is a
+       CLEARANCE REQUIREMENT, not decoration: the gripper's fingers reach 0.015 m
+       past the grasp point, so an object whose centre sits lower than about
+       0.037 m forces the fingertips into the ground plane. The earlier 0.030 m
+       objects did exactly that on every grasp. -->
+  <model name="bottle">
+    <link name="link">
+      <inertial><mass>0.45</mass>
+        <inertia><ixx>2.387812e-03</ixx><iyy>2.387812e-03</iyy><izz>4.556250e-04</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <collision name="col">
+        <geometry><cylinder><radius>0.045</radius><length>0.24</length></cylinder></geometry>
+        <surface>
+          <friction><ode><mu>1.5</mu><mu2>1.5</mu2></ode></friction>
+          <contact><ode><soft_cfm>0.001</soft_cfm><soft_erp>0.2</soft_erp>
+            <kp>1e6</kp><kd>100</kd></ode></contact>
+        </surface>
+      </collision>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.045</radius><length>0.24</length></cylinder></geometry>
+        <material><ambient>0.90 0.35 0.05 1</ambient><diffuse>0.90 0.35 0.05 1</diffuse>
+          <specular>0.3 0.3 0.3 1</specular></material>
+      </visual>
+    </link>
+  </model>
+</sdf>

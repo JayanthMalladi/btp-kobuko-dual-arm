@@ -1,0 +1,124 @@
+# =============================================================================
+# SECTION B configuration - collaborative in-place reorientation.
+#
+# The base never translates; it rotates in place to face each object. Each
+# object is picked up by BOTH arms holding its two ends, rotated 90 deg from
+# lying to upright while both hands keep hold, then set down standing at the
+# same spot. There is no shelf and no transfer - this section isolates the
+# reorientation capability so a failure can only be in the flip.
+#
+# GEOMETRY. reach = 0.30 m and flip_z = 0.24 m were chosen by sweeping both
+# against the body-level collision checker, not guessed: of 48 combinations only
+# a handful keep every link clear of the other arm, the floor and the base
+# through the whole cycle, and this one has the largest margin (+0.014 m).
+# The old 0.26 m / 0.22 m station put the palm plate inside the base circle and
+# the lower hand within millimetres of the floor.
+#
+#   cz          object centre height while LYING
+#   upright_cz  object centre height once STANDING (= half its length)
+#   s           grip offset from the centre along the long axis
+#   close       finger position closed on it
+# =============================================================================
+
+task_node:
+  ros__parameters:
+    # close = 0.045 drives each finger's inner face 6 mm INSIDE the object surface -
+    # deliberately past contact. The fingers stall on the object against the 8 N effort
+    # limit, and because both are commanded to the same position the object is
+    # SELF-CENTRED between them. Closing only to contact leaves a visible gap on one
+    # side and an overlap on the other as soon as the base heading is a fraction of a
+    # degree off, which at a ~0.3 m reach is a few mm sideways.
+
+    reach: 0.30              # RE-SWEPT after the grasp offset was added. The offset
+                             # that keeps the palm out of the object also pushes both
+                             # hands to one side, which cost reach and squeezed the two
+                             # arms together at the top of the flip. Splitting the flip
+                             # (see flip_handover) reopened the window: this station
+                             # clears by 38.8 mm where the old one cleared by 13.8.
+    flip_z: 0.24             # object centre height during the rotation
+    hover_dz: 0.10
+    open_pos: 0.065
+    # PROTECTIVE STOP thresholds. Normal running is under about 5 N per wrist (a
+    # shared 0.45 kg object plus gripper weight) and roughly 56 N would tip the
+    # chassis, so 30 N aborts clear of both. Base tilt on flat ground is ~0. Derived,
+    # not measured - confirm against a run.
+    tilt_warn_deg: 1.5
+    tilt_abort_deg: 4.0
+    force_warn_n: 15.0
+    force_abort_n: 30.0
+    wall_band: [0.15, 1.60]  # LiDAR range window for the wall fit
+    wall_max_rms: 0.03       # reject a line fit worse than this
+    heading_tol: 0.004
+    place_drop: 0.010        # weld released this far above the floor; the remaining
+                             # 10 mm is settled with the fingers still closed, so the
+                             # object is guided down instead of pressed into the floor
+    flip_handover_deg: 70.0  # both hands rotate it this far, then the lower hand
+                             # withdraws and the welded hand finishes alone
+    # ---- FRICTION GRASP AND SLIP ----
+    # friction: hold the object with the fingers, as a real gripper does. weld: the old
+    # DetachableJoint, kept so the two can be compared directly - that comparison is the
+    # experiment, not a fallback.
+    grasp_mode: friction
+    # Engage the weld if a friction grasp slips beyond recovery, rather than dropping
+    # the object. The log records every rescue, so the friction failure rate is
+    # measurable instead of hidden.
+    weld_rescue: true
+    # Slip thresholds, measured as movement of the object relative to the midpoint of
+    # the two hands. 5 mm is more than sensor noise and less than the 20 mm of finger
+    # clearance, so it is a real warning with room to react. 15 mm means the object is
+    # leaving the grip.
+    slip_warn_mm: 5.0
+    slip_abort_mm: 15.0
+    # How many times to open-and-reclose before calling the friction grasp failed.
+    regrasp_attempts: 2
+    # How much deeper to close on a regrasp. The fingers stall against the effort limit,
+    # so commanding further in raises the normal force up to that limit.
+    regrasp_deeper: 0.004
+    rotate_speed: 0.45
+    settle_tol: 0.08
+    dt_grasp: 2.0            # s per waypoint, empty-handed moves
+    dt_flip: 2.5             # s per waypoint, loaded rotation
+
+    # TWO objects at DIFFERENT axis angles. Three all lying tangential tested the
+    # same grasp three times, and left one branch of left_sign() never executed. The
+    # third object returns once two work.
+    order: [bottle, box]
+
+    bottle:
+      azimuth: 0.0           # deg - world heading the robot turns to
+      length: 0.240          # grip separation is DERIVED from this
+      # The object's axis in the WORLD frame. The grasp angle in the base frame is this
+      # minus the MEASURED heading, so drift cancels instead of becoming final tilt.
+      # 75 deg at azimuth 0 means it presents at 75 deg in the base frame - 15 deg off
+      # tangential, inside the +/-20 deg grasp envelope. The SDF spawn yaw is this plus
+      # 90, because a 90 deg roll lays the axis along -y at spawn yaw zero.
+      axis_yaw: 75.0
+      cz: 0.045
+      upright_cz: 0.12
+      close: 0.054           # fingers now straddle the equator, so the binding width
+                             # is the full radius for every object of this diameter
+    box:
+      azimuth: -55.0
+      length: 0.220
+      # 105 deg in the base frame, i.e. 15 deg off tangential the OTHER way, so the two
+      # objects bracket tangential and both branches of left_sign() are exercised.
+      axis_yaw: 50.0
+      cz: 0.045
+      upright_cz: 0.11
+      close: 0.054
+
+verify_node:
+  ros__parameters:
+    # TILT is the whole claim of this section, so it is tight now that the axis is
+    # measured rather than assumed - axis error used to become tilt one-for-one, which
+    # is why this was ever 20 degrees.
+    tilt_tol_deg: 8.0
+    # An object that moved 100 mm was dragged, not reoriented. 30 mm is what a clean
+    # stand-up costs.
+    move_tol: 0.030
+    settle_recheck_s: 2.0    # re-read the pose this long after release: a tippy object
+                             # can pass an instantaneous tilt check and then topple
+    objects: [bottle, box]
+    reach: 0.30
+    bottle: {azimuth: 0.0, upright_cz: 0.12}
+    box: {azimuth: -55.0, upright_cz: 0.11}

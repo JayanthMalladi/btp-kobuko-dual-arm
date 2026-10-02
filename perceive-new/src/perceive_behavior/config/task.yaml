@@ -1,0 +1,70 @@
+# =============================================================================
+# SECTION C configuration - sense the pose, then decide place vs flip.
+#
+# Section C supplies the grasp-target contract from PERCEPTION rather than from a
+# file. The manipulation code downstream is unchanged from sections A and B.
+#
+# GEOMETRY. Objects sit at radius 0.28 m. That radius is not free: it is the only
+# one where BOTH motions are reachable - the two-handed flip of a lying object, and
+# the sideways single-handed grasp of an object that is already upright. Below 0.27 m
+# the flip runs out of wrist pitch; above 0.28 m the sideways grasp puts the wrist
+# centre past 0.32 m.
+#
+# The shelf pedestals are only 0.10 m tall, lower than section A's, because here the
+# objects are placed UPRIGHT: the hand has to reach the pedestal height plus almost
+# the whole object plus room to descend.
+#
+# Slots are 30 deg apart, which is enough because an upright object occupies
+# only its 0.09 m width - section A needs 50 deg because it lays objects down and
+# they take up their full length.
+# =============================================================================
+
+perception_node:
+  ros__parameters:
+    cam_x: 0.05
+    cam_z: 0.62
+    cam_pitch: 1.244
+    horizontal_fov: 1.204
+    image_width: 640
+    image_height: 480
+    min_area: 250
+    objects: [bottle, can, box]
+    bottle: {hsv_lo: [5, 150, 40], hsv_hi: [22, 255, 255], length: 0.240, width: 0.090, lying_cz: 0.045, upright_cz: 0.120}
+    can: {hsv_lo: [100, 110, 35], hsv_hi: [135, 255, 255], length: 0.200, width: 0.090, lying_cz: 0.045, upright_cz: 0.100}
+    box: {hsv_lo: [40, 90, 35], hsv_hi: [80, 255, 255], length: 0.220, width: 0.090, lying_cz: 0.045, upright_cz: 0.110}
+
+task_node:
+  ros__parameters:
+    # close = 0.045 drives each finger's inner face 6 mm INSIDE the object surface -
+    # deliberately past contact. The fingers stall on the object against the 8 N effort
+    # limit, and because both are commanded to the same position the object is
+    # SELF-CENTRED between them. Closing only to contact leaves a visible gap on one
+    # side and an overlap on the other as soon as the base heading is a fraction of a
+    # degree off, which at a ~0.3 m reach is a few mm sideways.
+
+    pick_reach: 0.28
+    place_reach: 0.28
+    pedestal_top: 0.1
+    open_pos: 0.065
+    rotate_speed: 0.45
+    settle_tol: 0.08
+    dt_grasp: 2.0
+    dt_load: 2.5
+    max_axis_dev_deg: 35.0
+    order: [bottle, can, box]
+    bottle: {look_azimuth: 0.0, place_azimuth: 150.0, lying_cz: 0.045, upright_cz: 0.120, s: 0.086, close: 0.051}
+    can: {look_azimuth: 55.0, place_azimuth: 180.0, lying_cz: 0.045, upright_cz: 0.100, s: 0.072, close: 0.051}
+    box: {look_azimuth: -55.0, place_azimuth: 210.0, lying_cz: 0.045, upright_cz: 0.110, s: 0.079, close: 0.051}
+
+verify_node:
+  ros__parameters:
+    # Section C must satisfy BOTH earlier criteria at once: on the shelf, and upright.
+    objects: [bottle, can, box]
+    place_reach: 0.28
+    pedestal_top: 0.1
+    tol_xy: 0.08
+    tol_z: 0.05
+    tilt_tol_deg: 25.0
+    bottle: {place_azimuth: 150.0, upright_cz: 0.120}
+    can: {place_azimuth: 180.0, upright_cz: 0.100}
+    box: {place_azimuth: 210.0, upright_cz: 0.110}

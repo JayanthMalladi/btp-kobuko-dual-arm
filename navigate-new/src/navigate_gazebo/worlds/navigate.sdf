@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<!--
+  SECTION D world. Objects are OUT OF REACH and scattered around a 4 x 4 m room,
+  at varied axis angles, so the robot must find each one, work out which side to
+  approach from, drive there and park accurately. The arms never move.
+
+      bottle  ( 1.30,  0.20)  axis  +35 deg
+      bowl    ( 0.60,  1.35)  axis  -70 deg
+      box     (-0.30, -1.30)  axis  +15 deg
+      shelf   (-1.60,  0.00)  front facing +x
+
+  The angles matter: nothing tells the robot them, and an object's axis relative
+  to the radial direction is INVARIANT under base rotation - so choosing the
+  right approach side is the whole problem, not a detail.
+-->
+<sdf version="1.9">
+  <world name="navigate">
+
+    <physics name="step" type="ignored">
+      <max_step_size>0.001</max_step_size><real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-imu-system"
+            name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-forcetorque-system"
+            name="gz::sim::systems::ForceTorque"/>
+    <plugin filename="gz-sim-contact-system"
+            name="gz::sim::systems::Contact"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows><pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse><specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.4 0.2 -0.9</direction>
+    </light>
+
+    <model name="ground_plane"><static>true</static>
+      <link name="link">
+        <collision name="col"><geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface></collision>
+        <visual name="vis"><geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+          <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.85 0.85 0.85 1</diffuse></material></visual>
+      </link></model>
+
+    <model name="wall_xp"><static>true</static>
+      <pose>2.05 0.00 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.1 4.2 0.5</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.1 4.2 0.5</size></box></geometry>
+          <material><ambient>0.5 0.5 0.55 1</ambient><diffuse>0.5 0.5 0.55 1</diffuse></material></visual>
+      </link></model>
+    <model name="wall_xn"><static>true</static>
+      <pose>-2.05 0.00 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.1 4.2 0.5</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.1 4.2 0.5</size></box></geometry>
+          <material><ambient>0.5 0.5 0.55 1</ambient><diffuse>0.5 0.5 0.55 1</diffuse></material></visual>
+      </link></model>
+    <model name="wall_yp"><static>true</static>
+      <pose>0.00 2.05 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>4.2 0.1 0.5</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>4.2 0.1 0.5</size></box></geometry>
+          <material><ambient>0.5 0.5 0.55 1</ambient><diffuse>0.5 0.5 0.55 1</diffuse></material></visual>
+      </link></model>
+    <model name="wall_yn"><static>true</static>
+      <pose>0.00 -2.05 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>4.2 0.1 0.5</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>4.2 0.1 0.5</size></box></geometry>
+          <material><ambient>0.5 0.5 0.55 1</ambient><diffuse>0.5 0.5 0.55 1</diffuse></material></visual>
+      </link></model>
+
+    <include><uri>model://shelf</uri><name>shelf</name>
+      <pose>-1.60 0 0 0 0 0</pose></include>
+
+    <include>
+      <uri>model://bottle</uri>
+      <name>bottle</name>
+      <pose>1.300 0.200 0.030 1.5708 0 2.1817</pose>
+    </include>
+    <include>
+      <uri>model://bowl</uri>
+      <name>bowl</name>
+      <pose>0.600 1.350 0.040 1.5708 0 0.3491</pose>
+    </include>
+    <include>
+      <uri>model://box</uri>
+      <name>box</name>
+      <pose>-0.300 -1.300 0.040 1.5708 0 1.8326</pose>
+    </include>
+
+  </world>
+</sdf>

@@ -1,0 +1,52 @@
+# =============================================================================
+# SECTION D configuration - navigation only. No arm ever moves.
+#
+# The goal is inherited from section C, not invented here: park so the object is
+# 0.24-0.28 m ahead, within 40 mm of the centreline, with its axis within 35 deg
+# of tangential. approach_geometry turns that into a base pose and its offline
+# test proves reaching that pose makes the object graspable.
+#
+# Measured parking budget (test_approach.py): +/-22 mm forward, +/-40 mm lateral,
+# +/-9 deg heading. That is what the sensor-closed final approach must achieve -
+# and why the final pose never comes from odometry.
+# =============================================================================
+
+perception_node:
+  ros__parameters:
+    mast_cam_x: -0.075          # forward-looking camera: RANGE ONLY at distance
+    mast_cam_z: 0.42
+    mast_cam_pitch: 0.2618
+    work_cam_x: 0.05            # downward camera: precise position AND axis
+    work_cam_z: 0.62
+    work_cam_pitch: 1.244
+    min_area_far: 60            # px - a distant object is small
+    min_area_near: 200
+    max_range: 5.0
+    objects: [bottle, bowl, box]
+    bottle: {hsv_lo: [5, 150, 40],   hsv_hi: [22, 255, 255],  length: 0.200, width: 0.060}
+    bowl:   {hsv_lo: [100, 110, 35], hsv_hi: [135, 255, 255], length: 0.100, width: 0.080}
+    box:    {hsv_lo: [40, 90, 35],   hsv_hi: [80, 255, 255],  length: 0.180, width: 0.060}
+
+nav_node:
+  ros__parameters:
+    v_lin: 0.18
+    w_rot: 0.45
+    standoff: 0.26
+    shelf_standoff: 0.30
+    shelf_xy: [-1.60, 0.0]
+    shelf_face_deg: 0.0         # the shelf's front faces +x
+    bumper_clear: 0.12          # real clearance; the LiDAR sits 0.2775 m behind it
+    room_half: 2.0
+    order: [bottle, bowl, box]
+
+verify_node:
+  ros__parameters:
+    objects: [bottle, bowl, box]
+    # the shelf is docked once after EVERY object, so repeatability is measured
+    # rather than assumed. The placement slots are separated by rotating in
+    # place (section C turns to 160/180/200 deg), so the docked pose should be
+    # the SAME every time - hence a spread tolerance, not a per-dock one.
+    shelf_xy: [-1.60, 0.0]
+    shelf_face_deg: 0.0
+    shelf_standoff: 0.30
+    shelf_spread_tol: 0.05

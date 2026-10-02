@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!-- box: green carton, 90 x 90 x 220 mm
+       Sized so that lying on the floor its centre is 0.045 m up. That is a
+       CLEARANCE REQUIREMENT, not decoration: the gripper's fingers reach 0.015 m
+       past the grasp point, so an object whose centre sits lower than about
+       0.037 m forces the fingertips into the ground plane. The earlier 0.030 m
+       objects did exactly that on every grasp. -->
+  <model name="box">
+    <link name="link">
+      <inertial><mass>0.5</mass>
+        <inertia><ixx>2.354167e-03</ixx><iyy>2.354167e-03</iyy><izz>6.750000e-04</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <collision name="col">
+        <geometry><box><size>0.09 0.09 0.22</size></box></geometry>
+        <surface>
+          <friction><ode><mu>1.5</mu><mu2>1.5</mu2></ode></friction>
+          <contact><ode><soft_cfm>0.001</soft_cfm><soft_erp>0.2</soft_erp>
+            <kp>1e6</kp><kd>100</kd></ode></contact>
+        </surface>
+      </collision>
+      <visual name="vis">
+        <geometry><box><size>0.09 0.09 0.22</size></box></geometry>
+        <material><ambient>0.20 0.70 0.25 1</ambient><diffuse>0.20 0.70 0.25 1</diffuse>
+          <specular>0.3 0.3 0.3 1</specular></material>
+      </visual>
+    </link>
+  </model>
+</sdf>

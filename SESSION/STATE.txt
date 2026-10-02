@@ -1,0 +1,133 @@
+SNAPSHOT at 2026-09-19 05:35
+============================================================
+
+TEST COUNTS AND HARNESS
+  pick-place           60 pass  0 fail  harness 9 ok / 0 fail
+  faster-pick-place    61 pass  0 fail  harness 9 ok / 0 fail
+  reorient             26 pass  0 fail  harness 8 ok / 0 fail
+  perceive             15 pass  1 fail  
+  navigate             11 pass  0 fail  
+  final                19 pass  0 fail  
+
+PARAMETER VALUES
+  pick-place:
+    reach=0.30  reach_max=0.315  lift_z=0.34  dt_slow=2.5  dt_fast=2.0  place_drop=0.016  tilt_abort_deg=4.0  force_abort_n=30.0  gain=1.9
+  faster-pick-place:
+    reach=0.30  reach_max=0.315  lift_z=0.34  dt_slow=1.0  dt_fast=0.7  place_drop=0.016  tilt_abort_deg=4.0  force_abort_n=30.0  gain=1.9
+  reorient:
+    reach=0.30  flip_z=0.24  place_drop=0.010  tilt_abort_deg=4.0  force_abort_n=30.0  gain=1.9
+
+SHARED GEOMETRY (must be identical across all sections)
+  arm.xacro copies: 6, identical: True
+  L1/L2: ['0.180']
+  lidar_z: ['0.68']
+
+ZIPS
+  faster-pick-place.zip      126 K
+  pick-place.zip             124 K
+  reorient.zip               96 K
+
+UPDATED 2026-09-20: arms load parked in reorient + faster-pick-place;
+gain reverted to 1.9 everywhere; pick-place untouched.
+
+
+UPDATED 2026-09-21 17:00 - end of round 4
+  pick-place           60 pass  0 fail  harness 9 ok / 0 fail
+  faster-pick-place    61 pass  0 fail  harness 9 ok / 0 fail
+  reorient             29 pass  0 fail  harness 12 ok / 0 fail
+  reorient: grasp_mode friction, gain 1.9, finger effort 6 N,
+            trapezoidal jaw (ridges at link x 0.065 +/- 0.015),
+            arm.xacro DIVERGED from the other five sections.
+  See SESSION2_HANDOVER.txt -> NEXT SESSION TASKS.
+
+UPDATED 2026-09-21 17:25 - end of round 5
+  reorient 31 pass / harness 12-12 | pick-place 60 / 9-9 | faster 61 / 9-9
+  FLIP_HANDOVER 70 deg, finger effort 6 N, RIDGE_W 0.015 centred on the equator
+  Tasks 1,2,3,5 of the round-4 block are DONE. The centre regrasp was NOT needed -
+  the 0.375 N.m requirement was the horizontal case and never applies.
+  NOTHING in rounds 4-5 has been run in Gazebo. See NEXT SESSION TASKS (bottom).
+
+UPDATED 2026-09-24 00:12 - end of the 23 Sep session
+  reorient-new    41 pass / harness 12-12   *** CONFIRMED IN GAZEBO: 2/2 upright ***
+  reorient-7dof   41 pass / harness 12-12   copy + DESIGN_7DOF.md, NO code changed yet
+  pick-place      60 pass / harness 9-9     untouched
+  perceive-new 16, navigate-new 11, reorient 31
+  grasp_mode: suction, ~70 deg handover, shape-aware curl, flush cups
+  collision.py now has ONE self_clearance() and arm_capsules_fine() for box links
+  KNOWN OPEN: self-collision -19.6 mm, finger vs own forearm, 23 of 94 poses.
+              Resolving it is the POINT of the 7-DOF work.
+  NEXT: implement 7 DOF per reorient-7dof/DESIGN_7DOF.md. See STORY.md section 8.
+
+UPDATED 2026-09-27 - reorient-7dof: offset fixed, fully bimanual floor to floor
+  reorient-7dof   46 pass / harness 20-20 (suction; friction also 20-20)
+  wall_ref WALL_A_X/WALL_B_Y 0.46 -> 0.45 (faces, not centres) - the grip offset
+  set-down now two-handed; one sequence: choreography.cycle_legs()
+  planner end state chosen so the joint-space move home clears the standing object
+  robot ground-truth pose added (checks only); LOCALISATION CHECK every cycle
+  NOT YET RUN IN GAZEBO. See reorient-7dof/DESIGN_7DOF.md, last section.
+
+UPDATED 2026-09-27 (round 2) - reorient-7dof: retreat, wraps, sim time, world model
+  reorient-7dof   50 pass / harness 28-28
+  planner: raw joint steps (no wrap), summed-penalty search, objects as obstacles,
+           parked-to-parked with pinned ends (IK second shoulder solution), ~2.5 s/object
+  node: every wait on simulation time; hover settle; release/clear/retreat/park legs
+  NOT YET RUN IN GAZEBO. See reorient-7dof/DESIGN_7DOF.md, last section.
+
+UPDATED 2026-09-28 - both 7-DOF sections: one shared robot, heights from surfaces
+  reorient-7dof     56 pass / harness 31-31 floor + 33-33 on 0.10 m tables
+  pick-place-7dof   77 pass / harness 44-44 (bottle, can, box), shelf now 0.100 m
+  SHARED byte for byte (SHARED_FILES.sha256 in each section root, suites enforce it):
+    ik, collision (exact box/cylinder obstacles), arm_commander, wall_ref,
+    motion (parked pose, planned transits, grip), node_base (every task primitive)
+  pick-place box fault: fingertip curl never gated for flat objects + wall-clock waits
+    with no settle before closing. Both fixed (JAW / ARMS SETTLED lines).
+  reorient: surface_z per object, fixtures in config; new withdraw leg (upper hand slides
+    off the top before the wrists turn); envelope ~0.14 m surface at reach 0.30.
+  NOT YET RUN IN GAZEBO. See each section's README / DESIGN_7DOF.md last section.
+
+UPDATED 2026-09-28 (later) - perceive-7dof rebuilt on the shared code
+  perceive-7dof     26 pass (rendered-image check needs cv2) / harness 38-38
+  reorient-7dof     56 pass / harness 31-31 + 33-33   (stand-up moved to shared flip_task.py,
+                    harness output byte-identical before/after)
+  pick-place-7dof   77 pass / harness 44-44 / crosscheck 43-43
+  SHARED_FILES.sha256 identical in all three: group all (6 files, every section),
+    group flip (choreography, flip_task, verify_node: reorient + perceive)
+  perceive faults: perception_node KeyError on first detection (node died -> "not seen");
+    flat-rectangle vision read the standing bottle as lying 59 mm off; parked hands occlude
+    the camera -> look pose; object models had no PosePublisher; world had no LiDAR walls.
+  NOT YET RUN IN GAZEBO.
+
+UPDATED 2026-09-28 - navigate-7dof built (section D, the whole job)
+  navigate-7dof: NEW, from perceive-7dof + the shared files. Room 5x5 m, robot at the centre,
+    bottle standing (1.40,0.90), can lying (-1.10,1.25) axis 25, box lying (0.35,-1.45) axis 110.
+    scan (mast camera, 8 headings, look pose) -> route -> look at 1.15 m (mast) -> blind leg on
+    the wall fix -> stage at 0.42 m (workspace camera) -> park at 0.30 -> shared stand_up ->
+    back up 0.35 -> next -> rescan until all standing. Hidden object -> vantage scans 0.8 m aside.
+    New files: room_ref.py (room localisation), navigation.py (approach, routes, drive law),
+    task_node.py. Harness: 3 rooms, drives on deliberately wrong odometry, two fake cameras.
+  SHARED_FILES.sha256 now has a 'sense' group (perceive + navigate): vision, detect, looking,
+    perception_node, sense_task. Manifest identical in all four sections.
+  Shared-code changes this round (all behaviour-identical for the fixed-base sections; their
+    harness output byte-identical to the pre-change zips):
+    node_base: fit_pose() hook for relocalise(); cycles()/run_cycle() for run().
+    flip_task: an unseen object no longer crashes the clearance report.
+    detect: far camera rows (v_max); a blob touching another from behind is clipped.
+    perception_node: optional mast camera -> /targets_far.
+    perceive task_node split into sense_task.py (shared) + its own survey/decision.
+  PENDING (user said "hold onto that"): the bimanual size envelope for STORY.md - a planner
+    sweep had started (min length ~0.14 m from the hand geometry; not finished).
+  MASS_BUDGET_7DOF.md Part 4 (section 18) added 2026-09-28, computed by mass_budget_7dof.py
+    (project root). Payload headroom 0.45 kg once mast/sensors/suction are counted (box 0.50 =
+    1% over while held); tipping recomputed with the base mass; braking load case; recommended
+    DiffDrive max_linear_acceleration 1.0 + ramped stops - NOT applied yet.
+  DEVELOPER_GUIDE.md written 2026-09-28 (project root, ~13.1k lines): Parts 1-3 the 4-DOF DEV build
+    and the 6-DOF folders, Parts 4-8 the 7-DOF code (core, task layer, sense/navigate, robot and
+    worlds, tests), Part 9 working on it + 9.7 KNOWN ISSUES found while writing (not fixed yet),
+    glossary, Appendix A = every def in every folder (1881 defs, 88 distinct files). Also added:
+    update_shared_manifest.py (root), navigate-7dof/src/navigate_behavior/test/mutate.py.
+  tasks/TACTICAL_NEXT_STEPS.md written 2026-09-28: phases 0 measure, 1 correctness (the checks
+    that cannot fail), 2 safety (decel limit, cmd watchdog, IMU while driving, reach limit, e-stop),
+    3 speed (baseline 974 s = 16.2 min simulated per navigate run -> ~9 min; biggest: one look per
+    scan, faster look move), 4 params/control (velocity-interface PID, JTC constraints, real
+    masses), 5 industry software (git FIRST - project is not a repo; one shared package; actions,
+    tf2, lifecycle, param descriptors, BT, pytest/colcon test/CI), 6 hardware, 7 capability.

@@ -1,0 +1,147 @@
+# =============================================================================
+# SECTION A task configuration.
+#
+# THE GRASP TARGET CONTRACT
+# -------------------------
+# Everything the manipulation code needs about an object is: where its centre
+# is, which way its long axis points, and how big it is. Section A supplies
+# that from this file. Section C will supply the same fields from perception,
+# and section D after driving to the object. The manipulation code consumes
+# the contract and does not change between sections.
+#
+# GEOMETRY OF THE LAYOUT
+# ----------------------
+# The base never translates - it only rotates in place. So every target is
+# described by the WORLD AZIMUTH the robot turns to face, plus a base-frame
+# reach. Once the robot faces a target, the object always sits on the base
+# centreline at (reach, 0), with its long axis lateral (90 deg in base frame).
+# That means every grasp in the task uses the same verified geometry.
+#
+# Objects sit at azimuths 0 / +55 / -55 deg so the arms cannot touch a
+# neighbouring object. Shelf slots sit at 160 / 180 / 200 deg, which spaces
+# them ~0.10 m apart on the shelf - enough for the widest object plus
+# clearance - while keeping each placement on the centreline, so neither arm
+# ever has to reach across it.
+# =============================================================================
+
+task_node:
+  ros__parameters:
+    reach: 0.30
+    # Hard ceiling on the aim radius. With L=0.180 the reach limit is 0.360, so
+    # the lift now survives the full correction range and this is a backstop
+    # rather than a constraint that binds.
+    reach_max: 0.315
+    lift_z: 0.34             # object centre height while carried (m).
+                             # Must clear an already-placed object, whose top
+                             # is at 0.260 - the carried object sweeps over it.
+    hover_dz: 0.10           # hover height above an object before descending
+    open_pos: 0.065          # finger open position (m per finger)
+                             # 0.065 - 0.006 finger half-thickness = 0.059
+                             # inner face, so 14 mm clearance while
+                             # descending onto a 0.045 m half-width object
+    rotate_speed: 0.30       # in-place rotation rate (rad/s). Slower than
+                             # before: less wheel slip, so less for the LiDAR
+                             # heading fix to correct.
+    heading_tol: 0.004       # rad. Reachable because heading now comes from
+                             # the wall, not from drifting odometry.
+    # PROTECTIVE STOP thresholds. Normal running is under about 5 N per wrist (a
+    # shared 0.45 kg object plus gripper weight) and roughly 56 N would tip the
+    # chassis, so 30 N aborts clear of both. Base tilt on flat ground is ~0. Derived,
+    # not measured - confirm against a run.
+    tilt_warn_deg: 1.5
+    tilt_abort_deg: 4.0
+    force_warn_n: 15.0
+    force_abort_n: 30.0
+    wall_band: [0.15, 1.60]  # range window the two reference walls fall in (m)
+    position_tol: 0.010
+    position_deadband: 0.025  # below this, do not recentre at all - the direction
+                              # of a correction that small is measurement noise      # recentre until the base is this close to the origin
+    drive_speed: 0.08        # m/s for the corrective strafe
+    place_drop: 0.016        # release this far above the resting height - 2 mm above
+                             # the 0.1843 m barrier crest, so the object is a free body
+                             # before it can ever touch a chamfer. The remaining 16 mm
+                             # is the settle phase, fingers still closed. Was 0.010, so
+                             # the arm never presses the object into the shelf
+    wall_max_rms: 0.03       # reject a wall fit worse than this (m)
+    settle_tol: 0.08         # joint convergence tolerance (rad)
+    # TIMING. Waypoints are sampled 25 mm apart (distance-based, to kill the lurch),
+    # so seconds-per-waypoint sets the hand speed directly: dt 2.5 was 10 mm/s, which is
+    # why a 0.27 m lift took 27 s of commanded motion before any waiting. 1.0 and 0.7
+    # give 25 and 36 mm/s - still gentle, and now backed by a controller gain that can
+    # actually track it. LOADED moves stay slower than empty ones on purpose.
+    dt_slow: 1.0             # seconds per waypoint, loaded moves  (25 mm/s)
+    dt_fast: 0.7             # seconds per waypoint, empty moves   (36 mm/s)
+
+    # TWO objects, not three, and at DIFFERENT axis angles. Three objects all lying
+    # tangential tested the same grasp three times: face() rotated the base until the
+    # axis was at 90 deg in the base frame, so the wrist only ever saw one orientation
+    # and any heading error rotated the grasp line until one hand closed on air. Two
+    # objects at different angles exercise the general path and tell you, in one run,
+    # whether a failure is in the baseline or in the angle handling. The third slot on
+    # the shelf is left empty on purpose so the can can be added back once this works.
+    order: [bottle, can, box]
+
+    bottle:
+      pick_azimuth: 0.0      # deg - world heading the robot turns to
+      place_azimuth: 130.0
+      length: 0.240          # the grip separation is DERIVED from this
+      # The object's axis in the WORLD frame. The grasp angle in the base frame is
+      # this minus the MEASURED heading, so heading error cancels rather than
+      # rotating the grasp. 72 deg with a pick azimuth of 0 means the object presents
+      # at 72 deg in the base frame - 18 deg off tangential, inside the +/-22 deg
+      # envelope measured by sweep (outside it a hand strikes the robot's own base).
+      # The SDF spawn yaw is this + 90 deg, because a cylinder is laid down by a
+      # 90 deg roll which puts its axis along -y at spawn yaw zero.
+      axis_yaw: 72.0
+      cz: 0.045              # object centre height lying on the floor (m)
+      place_z: 0.215         # pedestal top 0.170 + lying half-height 0.045
+      close: 0.047           # finger position closed on it (m), from the WIDEST
+                             # point the finger plate can reach, not the width at
+                             # the grasp height - see E21
+      grip_dz: 0.025         # grasp this far ABOVE the object's axis so the palm
+                             # clears its top; must match choreography.GRIP_DZ
+
+    can:
+      pick_azimuth: 55.0
+      place_azimuth: 180.0   # the slot that was left empty. Note 180 sits on the angle
+                             # wrap, so the shortest turn to it is ambiguous by sign; the
+                             # iterative face() converges either way but may take the
+                             # long way round once.
+      length: 0.200
+      # 96 deg in the base frame - a third distinct angle, so the three objects are at
+      # 72, 96 and 108 and none of them is the tangential special case.
+      axis_yaw: 151.0
+      cz: 0.045
+      place_z: 0.215
+      close: 0.048           # fingers straddle the equator, so this is the full radius
+      grip_dz: 0.025
+    box:
+      pick_azimuth: -55.0
+      place_azimuth: 230.0
+      length: 0.220
+      # 108 deg in the base frame at a pick azimuth of -55, i.e. 18 deg off
+      # tangential the OTHER way, so the two objects bracket tangential.
+      axis_yaw: 53.0
+      cz: 0.045
+      place_z: 0.215
+      close: 0.048           # flat sides: same width at every height
+      grip_dz: 0.025
+
+verify_node:
+  ros__parameters:
+    reach: 0.30
+    # DIRECTIONAL TOLERANCES. A single circular tol_xy cannot express this problem:
+    # radially the cradle only gives 11 mm of clearance before the object rides a
+    # chamfer, while tangentially the pedestal is 0.32 long against an object of at
+    # most 0.24, so 40 mm is harmless. The old value was 0.09 isotropic, which graded
+    # an object hanging 33 mm off the end of its pedestal as PASS.
+    tol_radial: 0.015
+    tol_tangential: 0.040
+    tol_z: 0.020
+    # The object must also END UP TANGENTIAL to its slot - that is the whole point of
+    # the yaw alignment, and the cradle chamfers only work if it is.
+    tol_yaw_deg: 12.0
+    objects: [bottle, can, box]
+    bottle: {place_azimuth: 130.0, place_z: 0.215}
+    can: {place_azimuth: 180.0, place_z: 0.215}
+    box: {place_azimuth: 230.0, place_z: 0.215}

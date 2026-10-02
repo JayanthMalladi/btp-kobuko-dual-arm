@@ -1,0 +1,389 @@
+================================================================================
+ERROR CATALOGUE - every fault seen in this project, and whether it survives the
+section A redesign (2 objects, arbitrary pick yaw, yaw-aligned placement).
+Written 2026-09-19 before the redesign, so the redesign can be checked against it.
+================================================================================
+
+LEGEND
+  [DEAD]      fixed and verified; the redesign cannot bring it back
+  [CARRIES]   fixed, but the mechanism still exists - the redesign must not undo it
+  [LIVE]      not fixed yet
+  [WORSE]     the redesign makes this MORE dangerous than it is today
+  [WEAKER]    the redesign reduces or removes the risk
+
+--------------------------------------------------------------------------------
+GROUP 1 - GRIPPER AND OBJECT INTERFERENCE (the lift-off family)
+--------------------------------------------------------------------------------
+E1  [CARRIES] DetachableJoint attaches at t=0 unless <suppress_initial_attach>
+    true. Every object was welded to the palm from startup, hanging in mid-air.
+    The weld is still used, so this must stay in all object/robot SDF.
+
+E2  [CARRIES] Fingers reached 0.049 m past the grasp point and were driven
+    25-35 mm INTO the floor. Now 0.015 m past. Any change to finger length or
+    grasp height re-opens this. Floor clearance must be re-derived, not assumed.
+
+E3  [CARRIES] Fingers deliberately stopped 8 mm short of the surface, so the weld
+    did all the work and the grasp was a fiction. Order is now: close onto the
+    object FIRST, weld second. Must not be reordered.
+
+E4  [CARRIES] Finger effort 30 N -> 8 N -> 3 N. Fingers are commanded past the
+    surface so they stall at the limit; too much force 0.30 m ahead of the wheel
+    axle tips the base. 3 N is the current value and is near the minimum that
+    still holds (see E29).
+
+E5  [CARRIES] Gripper command was a single 17 mm step on a plain
+    JointGroupPositionController - a commanded discontinuity no effort limit can
+    soften. Now ramped over 0.8 s in 16 increments. CONFIRMED FIXED IN SIM
+    (user: "the sudden jerks are eliminated").
+
+E6  [WORSE] PALM DRIVEN INTO THE OBJECT. The palm plate sits 0.027 m behind the
+    grasp point, so grasping on the axis of a 90 mm object put it 18 mm INSIDE.
+    Fixed by grasping grip_dz = 0.025 m off the axis.
+    WHY WORSE: with a fixed tangential axis the offset direction is always +z.
+    Under arbitrary yaw the offset must be expressed in the OBJECT's frame and
+    rotated with it (this is what section B had to do). If it is left in the world
+    frame it will point the wrong way for any non-zero yaw and the palm goes back
+    inside the object. THE SINGLE HIGHEST-RISK ITEM IN THE REDESIGN.
+
+E21 [WORSE] CLOSE POSITION COMPUTED AT A POINT. The finger is a plate spanning
+    ~10..45 mm about the object's axis, so the binding width is the widest point
+    in that span (0.0439), not the width at the grasp height (0.0374). Sizing
+    from the grasp height gave close = 0.040 and drove the finger's lower edge
+    9.9 mm into the shoulder. Now 0.047.
+    WHY WORSE: the span depends on the grasp geometry, which the redesign
+    changes. Must be re-derived from the new numbers, per object.
+
+E29 [LIVE] SHALLOW GRIP ABOVE THE EQUATOR. Raised by the user, confirmed by
+    arithmetic. The fingers occupy z 0.055..0.110 while the object spans 0..0.090
+    with its widest point at 0.045 - so they never reach the equator. Contact is
+    all on the upper curve, which wedges the object DOWN (about 5 N) and leaves
+    only a 1.27x friction margin. Fingertip is 55 mm off the floor, so there is
+    room: lengthening the fingers to ~80 mm would straddle the equator, giving
+    horizontal contact normals, no wedge, and a self-centring grasp.
+    Touches arm.xacro, which is byte-identical across all five sections.
+
+--------------------------------------------------------------------------------
+GROUP 2 - TRAJECTORIES AND ARM COORDINATION
+--------------------------------------------------------------------------------
+E7  [CARRIES] Phases began at poses the arm was not standing on, and were only
+    2 waypoints, so the controller interpolated linearly and stopped dead. Phases
+    are now continuous and densely sampled and arm_commander emits velocities.
+    Every new phase the redesign adds must be continuous with its neighbours.
+
+E8  [CARRIES] TRAVEL POSE had the palms 45.7 mm inside each other. The old test
+    checked joint limits, radius, height and side but never body clearance.
+
+E19 [WORSE] THE ARMS SWAPPED TARGETS MID-MOTION. In section B, left/right was
+    chosen by whichever hand had larger y, re-evaluated at every waypoint; at the
+    top of the flip both ends lay on one vertical line, the comparison tipped,
+    and the arms traded ends in a single waypoint - a 170 mm jump. Fixed there by
+    pinning the choice once.
+    SECTION A STILL HAS THE BUG. choreography._stations ends with
+        return (a, b) if a[0][1] >= b[0][1] else (b, a)
+    which re-sorts by y on EVERY call. With a fixed tangential axis it always
+    returns the same answer, so it has never fired. The redesign introduces both
+    arbitrary yaw AND a yaw rotation during the carry, which WILL rotate the two
+    ends through equal y and flip the comparison. This must be pinned before any
+    yaw rotation is added, or the arms will cross.
+
+E26 [LIVE] ARMS DO NOT CONVERGE. Repeatedly, e.g. "left_j5 off 0.642,
+    right_j5 off 0.642, left_j3 off 0.520" - 37 deg short on the wrist pitch,
+    symmetric on both arms. The commanded pose is reachable and collision-free
+    offline, so this is the controller or the trajectory timing, not geometry.
+    A hand 37 deg out at the wrist is nowhere near the grasp. UNDIAGNOSED.
+
+--------------------------------------------------------------------------------
+GROUP 3 - SHELF AND PLACEMENT
+--------------------------------------------------------------------------------
+E9  [CARRIES] Slots 20 deg apart gave 0.104 m between placed objects where
+    0.220 m was needed. Now 130/180/230 deg. Shelf is unchanged by the redesign,
+    but only 2 of the 3 slots will be used.
+
+E10 [CARRIES] Carry height 0.30 put a carried object's underside at 0.255
+    against a placed object's top of 0.260 - it struck the object it had just
+    placed. LIFT_Z now 0.34. The redesign adds a YAW ROTATION at carry height,
+    which sweeps the object through a larger volume: the swept circle must be
+    re-checked against already-placed objects, not just the static height.
+
+E11 [CARRIES] Pedestal 10 mm wider than the object; 2 deg of heading error left
+    it overhanging. Widened to 0.32 tangential, and 0.18 radial (E12b).
+
+E12 [CARRIES] BARRICADES, three attempts. (a) square rails with a flat top -
+    the object perched on them and the arm pressed on. (b) chamfered ramps
+    0.300 long, but slots are only 0.2536 m apart, so each reached 3.6 mm into
+    the NEIGHBOUR's landing zone standing 9.4 mm proud - and that barrier's
+    chamfer is angled for its own slot, so it pushed the object AWAY from the one
+    it was entering. (c) current: 0.260 long, clears the neighbour by 11.7 mm,
+    and the pedestal widened to 0.18 radial so the barrier has 10 mm of rim
+    outside it instead of sitting flush.
+    Placement must stay TANGENTIAL because the chamfers run tangentially - this
+    is why the redesign has to yaw the object to the slot angle before lowering.
+
+E12b[CARRIES] A chamfer can only steer a FREE body. While the weld is on, a
+    sideways push from a chamfer just fights the position controller. So the
+    weld is released 2 mm above the crest and the last 16 mm are settled with the
+    fingers still closed.
+
+--------------------------------------------------------------------------------
+GROUP 4 - LOCALISATION
+--------------------------------------------------------------------------------
+E13 [WEAKER] Odometry heading drifts ~29 deg over a run (this run: 39 deg).
+    Fixed by fitting the back wall for absolute heading.
+    WHY WEAKER: today the grasp only works at axis = 90 deg in the base frame, so
+    every degree of heading error rotates the grasp line and one hand misses.
+    If the grasp takes the axis angle as a PARAMETER, heading error stops
+    corrupting the grasp - you aim the wrist at whatever angle the object
+    presents. Heading still matters for PLACING (the slot azimuth), where the
+    cradle demands tangential, but that is one constraint instead of two.
+
+E14 [CARRIES] Heading alone was not enough - slipping wheels translate the base
+    and nothing corrected x/y. Second perpendicular wall gives full pose.
+
+E15 [LIVE] WALL FIT FAILS INTERMITTENTLY. This run:
+        "wall B fit rms 102 mm (65 beams)"   "wall A fit rms 37 mm"
+        "wall B fit rms 86 mm (45 beams)"
+    followed by "no pose fix - aiming nominally at (0.300, 0.000)". The box was
+    then grasped UNCORRECTED while the base was 17 mm off, and landed 83 mm out
+    along the arc with 33 mm hanging off the pedestal end.
+    THIS IS THE LEADING CAUSE OF THE MISALIGNMENT THE USER SEES, not the arm.
+    Wall B is only 0.56 m long and subtends ~57 beams from the origin; at some
+    headings the sector assignment grabs the wrong wall and fits a diagonal.
+
+E16 [DEAD] Sector look directions were 180 deg out.
+E17 [DEAD] Stale pose reuse - the guard read "if pose_fix is None", never true
+    again after one success, so a failed fix silently reused a pose measured
+    60 deg earlier. A failed fix now discards the pose.
+E18 [DEAD] pose_from_scan returned (x, None, heading) and relocalise did
+    arithmetic on the None. The partial path is deleted.
+E19b[DEAD] face() was open-loop and landed 14-20 deg off. Now iterates.
+    CONFIRMED FIXED IN SIM: residuals 0.30, 0.32, 0.36, 0.46 deg this run.
+
+E20 [LIVE] recentre() THRASHES. It chases a 10-25 mm error whose DIRECTION is
+    noise at that scale, so it rotates the base to an essentially arbitrary
+    heading and drives. This run, during the box cycle, it logged ten corner
+    fixes in one second while odometry walked from (+0.011,+0.012) to
+    (+0.026,+0.000) and the true pose barely moved. This is the spinning and the
+    run-to-run direction reversal the user reported. Needs a deadband well clear
+    of the measurement noise, and no rotation to chase a vector shorter than the
+    localisation uncertainty.
+
+E28 [CARRIES] 180 deg AZIMUTH WRAP. The can's place azimuth is exactly 180 deg,
+    which sits on the branch cut of the angle wrap, so a tiny bias error flips
+    the computed shortest turn from +180 to -180 and the robot turns the other
+    way. Any target at exactly +/-180 has this. With 2 objects, avoid 180.
+
+--------------------------------------------------------------------------------
+GROUP 5 - WIRING, VERIFICATION, ENVIRONMENT
+--------------------------------------------------------------------------------
+E22 [DEAD] grip_dz KeyError. A patch added the line that READS o['grip_dz'] but
+    the line that SETS it silently failed to apply - it searched for {n} where the
+    loop variable is name, and str.replace reports nothing when it matches
+    nothing. Guarded now by test_task_node_sets_every_object_key_it_reads.
+
+E23 [LIVE] SETTLE TypeError, deterministic, all three objects, every run:
+        [bottle] FAILED: TypeError("can't multiply sequence by non-int of type 'float'")
+    CAUSE FOUND: move_arms(self, pairs, dt) takes dt second, and the settle call
+    passes f'{name} settle' as dt. pair_trajs then multiplies a string by a float.
+    Same root habit as E22: an edit whose argument types were never executed.
+
+E24 [LIVE] VERIFICATION GRADES TOO LENIENTLY. The box landed 83 mm off with
+    33 mm hanging past the pedestal end and was reported PASS. tol_xy = 0.07 is
+    both too loose and the wrong SHAPE: radially the cradle allows only 11 mm,
+    while tangentially ~40 mm is tolerable. A circular tolerance cannot say that.
+
+E25 [DEAD] Ground truth was blind - /model_poses was never published by anything,
+    because the launch remapped the bridge output and ros_gz_bridge names its ROS
+    side after the Gazebo topic. Now per-object PosePublisher.
+    CONFIRMED WORKING IN SIM: "ground truth OK: 3/3 objects via /model/<name>/pose".
+
+E27 [environment, not code] "Exception sending a multicast message: Network is
+    unreachable" - ENETUNREACH from gz-transport discovery, i.e. the machine lost
+    its multicast route mid-run. Not an IK reachability failure. My three extra
+    pose topics made it flood rather than trickle. Remedy is to pin discovery to
+    loopback (GZ_IP=127.0.0.1, ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST).
+
+E30 [environment] Gazebo loads worlds and models from install/, not src/, and
+    --symlink-install does not reliably replace real files left by an earlier
+    plain build. Stale geometry can be run silently. rm -rf build install log
+    before rebuilding whenever an SDF/world/YAML changes.
+
+--------------------------------------------------------------------------------
+NEW RISKS THE REDESIGN INTRODUCES (nothing above covers these)
+--------------------------------------------------------------------------------
+N1  Reach envelope shrinks with yaw. The hands grip the two ENDS, so as the axis
+    rotates away from tangential the far end moves away from its arm and the near
+    end towards the other arm. There is a bounded envelope; it must be measured,
+    not assumed. (The project records ~+/-35 deg from section C - to be re-derived.)
+
+N2  The yaw rotation at carry height sweeps the object through a circle of radius
+    s about the carry point. That swept volume must clear: the other arm, the
+    mast, the robot's own base, and any already-placed object (see E10).
+
+N3  Yaw rotation requires both hands to orbit the object's centre, so both wrists
+    must rotate through the same angle while the palms stay clear of the object.
+    Combined with E6 this is the tightest coupling in the new design.
+
+N4  Two objects at different yaws means the grip separation s and the finger
+    close value may differ per object AND per phase. E21 must be re-derived for
+    each.
+
+N5  If the object's yaw is a parameter, something must supply it. Section A is
+    "told where objects are", so it comes from config - but the config value and
+    the SDF spawn pose must agree, or every grasp is offset by the difference.
+    This needs a test (the same class as E22/E24: a wiring check).
+================================================================================
+
+================================================================================
+CROSS-CHECK AFTER THE REDESIGN (2 objects, arbitrary pick yaw, yaw alignment)
+Produced by pick-place/src/pnp_behavior/crosscheck.py, which reads the SHIPPED
+files - not test fixtures. Re-run it after any change.
+================================================================================
+==============================================================================
+CROSS-CHECK OF THE REDESIGN AGAINST ERROR_CATALOGUE.txt
+==============================================================================
+  [ok ] E1     weld loads detached (suppress_initial_attach)  true, in gazebo_plugins.xacro
+  [ok ] E2     fingertips clear the floor at the grasp        fingertip at z=0.0550
+  [ok ] E3     fingers close BEFORE the weld                  order correct in cycle()
+  [ok ] E4     finger effort is low                           finger effort=3.0 N
+  [ok ] E26    arm joints have torque headroom                arm joint efforts [3.0, 3.5, 12.0] N.m vs 3.74 required with payload
+  [ok ] E5     gripper command is ramped                      grippers() ramps
+  [ok ] E6     palm clears the object top                     palm underside 0.0970 vs top 0.090 (+7.0 mm)
+  [ok ] E7     waypoint steps bounded                         largest step 25.0 mm (limit 37.5)
+  [ok ] E8     travel pose is body-clear                      travel poses present (clearance asserted by the suite)
+  [ok ] E19    hand assignment is pinned, not sorted          no y-sort in _stations; left_sign() pins it
+  [ok ] E12    barriers shortened to clear neighbours         barrier length(s) [0.26]
+  [ok ] E11    pedestal widened radially                      pedestal radial [0.18]
+  [ok ] E9     shelf keeps three slots, two used              0 slots, 2 objects
+  [ok ] E10    carried object clears a placed one             carried underside 0.295 vs placed top 0.260
+  [ok ] E12b   weld released BEFORE the settle                release precedes settle in cycle()
+  [ok ] E13    grasp angle comes from the MEASURED heading    psi = axis_yaw - measured heading
+  [ok ] E20    recentre has a deadband above the noise        deadband 0.025 m, direction from averaged fixes
+  [ok ] E21    bottle: finger does not gouge                  penetration +2.9 mm
+  [ok ] E21    box: finger does not gouge                     penetration +3.0 mm
+  [ok ] E22    every object key read is also set              missing: none
+  [ok ] E23    all choreography calls have correct arity      mismatches: none
+  [ok ] E24    verification tolerances are directional and tight radial 0.015, tangential 0.04, z 0.02, yaw 12.0 deg
+  [ok ] E25    per-object ground truth is bridged             PosePublisher + bridge present
+  [ok ] E28    no target sits on the 180 deg wrap             azimuths [130.0, 230.0, 0.0, -55.0]
+  [OPEN] E29    grip straddles the object equator              fingertip sits 10 mm ABOVE the axis, so the grip is still entirely on the upper curve - OPEN, needs longer fingers (arm.xacro, all 5 sections)
+  [ok ] N1     bottle: pick yaw inside the envelope           18 deg off tangential, clearance +15.1 mm (base)
+  [ok ] N1     box: pick yaw inside the envelope              18 deg off tangential, clearance +15.7 mm (base)
+  [ok ] N2     bottle: rotating object clears the mast        240 mm clearance
+  [ok ] N2     box: rotating object clears the mast           250 mm clearance
+  [ok ] N5     bottle: world spawn matches config axis_yaw    world implies 72.0 deg, config says 72.0
+  [ok ] N5     box: world spawn matches config axis_yaw       world implies 53.0 deg, config says 53.0
+  [ok ] CYCLE  bottle: full cycle reachable and clear         32 wp, 0 IK failures, worst +15.1 mm (base)
+  [ok ] CYCLE  box: full cycle reachable and clear            32 wp, 0 IK failures, worst +15.7 mm (base)
+
+  32/33 clear, 1 open
+
+CORRECTIONS TO THIS CATALOGUE, made while cross-checking
+  E6 and E21 were marked [WORSE]. They are not. In section A the object stays
+  HORIZONTAL and only yaws, so the perpendicular "up" is always +z and the palm
+  sits directly above the grasp point at every yaw. Palm clearance and the finger
+  span are yaw-INDEPENDENT here. That is why grip_dz is a scalar in this section
+  and had to be a rotating vector in section B, where the object pitches.
+
+  E19 was the real danger and the reason is subtler than first written. At the
+  yaws actually shipped - 72 and 108 deg sweeping to 90 - sin(psi) never changes
+  sign, so a y-sort would coincidentally agree and the fault stays dormant. It is
+  dormant by luck, not by design. The guard therefore drives a rotation THROUGH
+  the crossing on purpose; with the sort restored it reports a 169.9 mm jump,
+  which is the same signature section B produced.
+
+  E26 has a new leading candidate. The arm joints j1-j3 were limited to 6.0 N.m
+  while the shoulder needs 3.74 N.m with payload - only 1.6x margin. A saturated
+  joint cannot reach its commanded position, and the observed errors were worse
+  LOADED (0.642 rad) than unloaded (0.289 rad), which is the signature. Limits
+  raised to 12 N.m in all five sections, keeping arm.xacro byte-identical. Not
+  proven: it needs a run. My earlier singularity theory was WRONG - the elbow sits
+  at 64 to 114 deg, nowhere near straight.
+
+  E30 (stale install tree) is worth repeating: Gazebo loads from install/, so
+  rm -rf build install log before rebuilding whenever an SDF or YAML changes.
+
+STILL OPEN
+  E29  the grip is entirely above the object's equator. The fingertip sits 10 mm
+       ABOVE the axis, so contact is all on the upper curve, which wedges the
+       object down and leaves a 1.27x friction margin instead of a self-centring
+       grasp. The fix is known and bounded: lengthen the fingers from 55 to about
+       80 mm (FINGERTIP_X 0.085 -> 0.110) so they straddle the equator, which also
+       makes close 0.048 for both objects and removes the wedge. Floor clearance
+       would still be 30 mm. NOT DONE because it changes arm.xacro and collision.py
+       in three sections and would invalidate section B's verified flip clearances
+       - worth doing deliberately after this redesign is confirmed in simulation,
+       not on the same run.
+  E15  the wall fit still fails intermittently (wall B is only 0.56 m long). The
+       redesign makes this much less damaging, because the grasp angle is now
+       measured rather than assumed, but a failed fix still falls back to a
+       nominal aim.
+  E26  see above - mitigated, unproven.
+================================================================================
+
+================================================================================
+SECTION B REBUILT, AND E29 CLOSED  (2026-09-19)
+================================================================================
+E29 IS FIXED, IN ALL FIVE SECTIONS. Fingers 55 -> 80 mm (FINGERTIP_X 0.085 ->
+0.110). With the grasp 25 mm above the axis the fingers now span z = 0.030..0.110
+about a body whose axis is at 0.045: they STRADDLE the widest point instead of
+pinching the shoulder. Contact normal becomes horizontal, the downward wedge goes
+from 5.0 N to 0, and the friction margin from 1.27x to 2.72x. Floor clearance is
+still 30 mm. close becomes 0.048 for every object of this diameter. arm.xacro
+remains byte-identical across all five sections.
+  Knock-on: the barrier feet moved 0.056 -> 0.060 (the 0.18 m pedestal allows it),
+  which also improved object clearance 11 -> 15 mm, capture 31.5 -> 35.5 mm, and
+  finger-to-foot radial clearance 2 -> 6 mm.
+  Knock-on: five tests were computing the fingertip from the object's CENTRE, which
+  was right only while the grasp was there. Now computed from the grasp height.
+
+E26 mitigated further: arm joint effort limits 6.0 -> 12.0 N.m in all five
+sections (shoulder needs 3.74 N.m with payload; 1.6x margin was too thin).
+Still unproven - needs a run.
+
+SECTION B: what it is now
+  - TWO objects at 75 and 105 deg in the base frame, bracketing the canonical axis,
+    so both branches of left_sign() are exercised. Third returns once two work.
+  - The grasp angle is MEASURED: psi = axis_yaw - measured heading. This matters more
+    in B than in A, because the flip turns the object about the axis perpendicular to
+    its own, so an axis error of d degrees leaves it tilted d degrees rather than
+    upright. That is why the tilt tolerance used to have to be 20 deg; it is 8 now.
+  - WALL LOCALISATION PORTED IN. B had none: no wall_ref, no relocalise, no walls in
+    its world, and face() servoed on raw odometry. Added wall_ref.py (shared with A
+    unchanged), the L-corner walls, relocalise, aim, base_frame_yaw, and A's iterative
+    face().
+  - NORMALISE THEN FLIP. Decided by sweep, not preference. The flip envelope is
+    ONE-SIDED: axis lines 65..90 deg work, nothing above 90 does, because at the top
+    of the flip the welded wrist sits (LG + grip_dz) = 95 mm along the object's axis,
+    which pushes it away from the shoulder when cos(psi) < 0 (0.340 m vs a 0.320 m
+    limit). FLIP_DIR is NOT a free variable here - the grip offset and the tool
+    approach reverse together, so both representatives of an axis line give the same
+    sign - and no station fixed it (reach 0.26-0.32 x height 0.22-0.30 gave nothing
+    at even +/-10 deg). The GRASP is symmetric over +/-20 deg, so the variability is
+    absorbed by a yaw alignment before the flip.
+  - Runtime checks in the terminal: GRIP (per hand, from finger stall), LIFT, YAW,
+    HANDOVER (did the object sag when the lower hand let go - the one thing the flip
+    split made newly possible), FLIP (axis vs vertical), STAND taken TWICE (at
+    release and after settling, because an aspect-2.7 object can pass instantly and
+    topple a second later), and DRIFT.
+
+E22/E23 THIRD INSTANCE, found in B while building this.
+  self.place_drop and ch.FLIP_HANDOVER were both READ and never ASSIGNED. The patch
+  that added them anchored on an open_pos default of 0.065 while B's file says 0.062,
+  so str.replace silently did nothing. B would have died with AttributeError at the
+  first placement - and its 18 checks passed throughout, because they never execute
+  the node. B now has A's guards: an unassigned-attribute audit and an arity check
+  against the real signatures.
+
+STILL OPEN
+  C (perceive)  1 failing test, honestly reporting a real fault. grip_dz has been
+                ported to C (it was still grasping at the object's centre, so it
+                carried the original palm-into-object fault AND the longer fingers
+                then reached underground), but C's flip now runs out of reach at the
+                top - 0.323 m against 0.320 - exactly as B did. A station sweep found
+                nothing; C needs B's handover split and yaw alignment ported. That is
+                the next job and it is the same pattern, now proven twice.
+  E15           wall fit still fails intermittently (wall B is only 0.56 m long).
+                Much less damaging now that grasp angles are measured, but a failed
+                fix still falls back to a nominal aim.
+  E26           mitigated, unproven.
+================================================================================

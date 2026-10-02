@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!--
+  Static shelf for section A. Slab TOP surface at z = 0.17 m.
+
+  Sized to cover the three placement slots, which sit at radius 0.30 m from the
+  robot at azimuths 160 / 180 / 200 deg:
+      160 deg -> (-0.282, +0.103)
+      180 deg -> (-0.300,  0.000)
+      200 deg -> (-0.282, -0.103)
+  The slab is 0.16 m deep and 0.45 m wide, so all three slots land on it with
+  clearance for the widest object.
+-->
+<sdf version="1.9">
+  <model name="shelf">
+    <static>true</static>
+    <link name="link">
+      <collision name="slab_col">
+        <pose>0 0 0.16 0 0 0</pose>
+        <geometry><box><size>0.16 0.45 0.02</size></box></geometry>
+        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+      </collision>
+      <visual name="slab_vis">
+        <pose>0 0 0.16 0 0 0</pose>
+        <geometry><box><size>0.16 0.45 0.02</size></box></geometry>
+        <material><ambient>0.72 0.72 0.70 1</ambient><diffuse>0.72 0.72 0.70 1</diffuse></material>
+      </visual>
+
+      <collision name="l1"><pose>0.06 0.20 0.075 0 0 0</pose><geometry><box><size>0.025 0.025 0.15</size></box></geometry></collision>
+      <visual name="l1v"><pose>0.06 0.20 0.075 0 0 0</pose><geometry><box><size>0.025 0.025 0.15</size></box></geometry><material><ambient>0.45 0.45 0.44 1</ambient><diffuse>0.45 0.45 0.44 1</diffuse></material></visual>
+      <collision name="l2"><pose>0.06 -0.20 0.075 0 0 0</pose><geometry><box><size>0.025 0.025 0.15</size></box></geometry></collision>
+      <visual name="l2v"><pose>0.06 -0.20 0.075 0 0 0</pose><geometry><box><size>0.025 0.025 0.15</size></box></geometry><material><ambient>0.45 0.45 0.44 1</ambient><diffuse>0.45 0.45 0.44 1</diffuse></material></visual>
+      <collision name="l3"><pose>-0.06 0.20 0.075 0 0 0</pose><geometry><box><size>0.025 0.025 0.15</size></box></geometry></collision>
+      <visual name="l3v"><pose>-0.06 0.20 0.075 0 0 0</pose><geometry><box><size>0.025 0.025 0.15</size></box></geometry><material><ambient>0.45 0.45 0.44 1</ambient><diffuse>0.45 0.45 0.44 1</diffuse></material></visual>
+      <collision name="l4"><pose>-0.06 -0.20 0.075 0 0 0</pose><geometry><box><size>0.025 0.025 0.15</size></box></geometry></collision>
+      <visual name="l4v"><pose>-0.06 -0.20 0.075 0 0 0</pose><geometry><box><size>0.025 0.025 0.15</size></box></geometry><material><ambient>0.45 0.45 0.44 1</ambient><diffuse>0.45 0.45 0.44 1</diffuse></material></visual>
+    </link>
+  </model>
+</sdf>

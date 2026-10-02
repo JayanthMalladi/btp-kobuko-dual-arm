@@ -1,0 +1,715 @@
+================================================================================
+SESSION 2 HANDOVER - written 2026-09-19 05:35, immediately before a compaction.
+Covers the part of the session that matters. The earlier half (barrier chamfers,
+the first pick-place redesign) is superseded and is already captured in
+ERROR_CATALOGUE.txt and SESSION_HANDOVER.txt one level up.
+================================================================================
+
+WHERE THINGS STAND
+------------------
+  pick-place        WORKS IN GAZEBO. Three objects, all placed correctly. The user
+                    confirmed it. 60 offline checks, harness 9/9, cross-check 33/33.
+  faster-pick-place A speed-tuned copy of pick-place. NOT yet run in Gazebo.
+                    60 checks, harness 9/9.
+  reorient          PARTIAL. Bottle reorients correctly (tilt 0.0 deg, drift 18 mm).
+                    Box fails. 25 checks, harness 8/8. Gain fix applied but NOT
+                    zipped yet - see WHAT I WAS DOING WHEN THIS WAS WRITTEN.
+  perceive          1 known failing test, honest: its flip runs out of reach and needs
+                    reorient's handover split + yaw alignment ported.
+  navigate, final   Untouched, 11 and 19 checks. Still carry the OLD object set and
+                    grasp geometry, so they will fail the ways pick-place did.
+
+  Zips in ~/Desktop/project/ : pick-place.zip (124K, 3 objects, WORKING),
+  faster-pick-place.zip (126K), reorient.zip (97K, STALE - predates the gain fix).
+
+  Convention: whenever a section is ready to test, zip it into
+  ~/Desktop/project/<section>.zip excluding __pycache__ *.pyc build/ install/ log/
+  and .DS_Store. Also give the user a SHORT list of changed files - not whole packages.
+
+
+THE SINGLE MOST IMPORTANT THING IN THIS SESSION: THE HARNESS
+------------------------------------------------------------
+  <section>/src/*_behavior/test/harness.py
+
+  It stubs out rclpy and every message package in sys.modules, then instantiates the
+  REAL TaskNode and drives its REAL cycle() against a fake robot that integrates
+  /cmd_vel into a true heading, synthesises a LiDAR scan from it, echoes commanded
+  joint positions back, and carries welded objects with the hand they are welded to.
+
+  WHY IT EXISTS. Four bugs reached the user's laptop that could only surface by RUNNING
+  the node, because every geometry test works on its own fixtures and never imports
+  task_node. Each cost a build-transfer-run cycle on a second machine. The harness
+  caught all four in seconds, and I verified that by re-introducing each one:
+
+    148 deg yaw rotation      -> IKError: wrist centre 0.388 m beyond reach 0.320
+    weld left attached        -> "no object left welded at the end"
+    string passed as dt       -> TypeError: unsupported operand for +=: float and str
+    attribute never assigned  -> AttributeError: no attribute 'place_drop'
+
+  Run: cd src/<pkg>_behavior && python3 test/harness.py
+  It is also wired into the suite as test_the_headless_harness_passes, so it cannot be
+  skipped. USE IT BEFORE EVERY ZIP. That is the whole point.
+
+  KNOWN GAP, stated in the file: reorient's fake has a constant frame error in the
+  captured weld offset (reports z=0.143 where the arm put the object at 0.240) and does
+  not reproduce the 90 deg pitch of the flip, so FLIP/STAND/LIFT/YAW/DRIFT checks are
+  excluded there and remain unverified offline.
+
+
+THE FIXES THAT MADE PICK-PLACE WORK, IN ORDER OF HOW MUCH THEY MATTERED
+-----------------------------------------------------------------------
+1. THE ROBOT WAS SCANNING ITS OWN ARMS. The LiDAR sat at z=0.460 and the wrists sit at
+   z=0.440, 0.26 m away - inside the 0.15..1.60 m band the wall fit accepts. So the scan
+   contained the hands as if they were wall, the fit reported rms 105 mm and was
+   rejected, face() gave up after one open-loop turn, and the robot landed 23 deg off.
+   It looked random because the arms are fixed in the BASE frame, so which wall's sector
+   they polluted changed with heading - wall A failed at some headings, wall B at others.
+   FIX: lidar_z 0.46 -> 0.68 (arms can reach 0.610), walls 0.60 -> 0.90 so the higher
+   beam still has something to fit. After this, "WARN no wall fix" vanished entirely and
+   face() residuals were 0.21 to 0.37 deg.
+   GUARD: test_the_robot_cannot_see_its_own_arms.
+
+2. THE YAW ALIGNMENT WENT THE LONG WAY ROUND. The object is WELDED to the hand, so when
+   the base turns the object turns with it and its angle in the BASE frame does not
+   change. The code recomputed it as (axis_yaw - measured heading) using the world axis
+   the object had while lying on the floor, so after a 130 deg base turn it believed the
+   object had rotated 148 deg and commanded that back - putting the wrist 0.388 m out.
+   FIX: psi_now = psi_pick. One line. Rotations became 18.4 deg.
+
+3. REACH WAS THE BINDING CONSTRAINT ON EVERYTHING. At L1=L2=0.160 (limit 0.320) the LIFT
+   needed a SMALL radius to stay inside the limit and base clearance needed a LARGE one
+   to keep the hands off the chassis. The overlap was 4 mm wide, against an aim
+   correction of +/-10 mm - so a legitimate correction decided at random whether a cycle
+   worked. One run the bottle failed and the box passed for exactly that reason.
+   FIX: links 0.160 -> 0.180, reach limit 0.360. Removes the conflict instead of
+   balancing it. Now at reach 0.30: lift survives +/-15 mm, base clearance +15 mm.
+   Also added a reach_max = 0.315 clamp on the aim radius - placing a few mm off is
+   recoverable, an IK failure is not.
+   GUARD: test_the_lift_has_margin_for_the_aim_correction.
+
+4. A WELD FOR A MODEL THAT DID NOT EXIST. gazebo_plugins.xacro still declared a
+   DetachableJoint for the can after it was removed from the world, so the plugin logged
+   "child model could not be found" every update - hundreds of lines - and a weld system
+   that is erroring is not one the real grasps should depend on.
+   The object set is named in FOUR files: config order, world spawns, launch bridge loop,
+   and the weld declarations. Each was individually valid.
+   GUARD: test_the_object_list_agrees_everywhere.
+
+5. GAZEBO IGNORES <topic> FOR CONTACT SENSORS. It names them itself and prints the name
+   at startup: world/<world>/model/<model>/link/<link>/sensor/<sensor>/contact. I had
+   bridged /contact/<finger>, which nothing published, so every finger read "0/2
+   touching" while the joint stall said +4.3 mm. The old indirect check was right and my
+   new sensor was wrong. Now bridged on the real name and remapped to the short one.
+   GUARD: test_contact_topics_use_the_name_gazebo_actually_publishes.
+
+6. FAILED CYCLES LEAKED THE WELD. A cycle that died holding an object left it attached,
+   so the next cycle grasped a second object with the first still held - the user saw
+   exactly that. FIX: release_all() on every failure path, in both sections.
+
+
+SENSORS ADDED THIS SESSION (grounded in what real manipulators carry)
+---------------------------------------------------------------------
+  UR5e / Panda / Kinova all have joint torque sensing and a wrist force/torque sensor,
+  and every mobile base has an IMU. We had encoders, camera and LiDAR - nothing that
+  measured FORCE. Every lift-off was "the arm pressed on something rigid and the
+  reaction lifted the base", which a position controller cannot feel.
+
+  finger contact switches   4x, one per finger, type="contact"
+  wrist force/torque        2x, on j6, so it sees the whole distal wrench
+  base IMU                  roll/pitch = the lift-off fault, measured directly
+  PROTECTIVE STOP           in send_pair's wait loop: above 30 N at a wrist or 4 deg of
+                            base tilt it publishes a hold trajectory and returns False.
+                            Ceasing to publish does NOT stop the arm - the controller
+                            keeps driving to the last goal, which is the one pressing.
+
+  Runtime checks printed in the terminal (pick-place): GRIP (per hand, sensor leads,
+  joint stall cross-checks, and it prints SENSOR/STALL DISAGREE), LOAD, BASE, LIFT, YAW,
+  PLACE. Reorient adds HANDOVER, FLIP, STAND (taken TWICE - at release and after
+  settling, because an aspect-2.7 object can pass instantly then topple) and DRIFT.
+  Thresholds are DERIVED, not measured: 30 N is ~6x normal and ~half of the ~56 N that
+  would tip the chassis; 4 deg because flat ground reads ~0.
+
+
+WHAT I WAS DOING WHEN THIS WAS WRITTEN
+--------------------------------------
+Fixing reorient's two failures from the run the user had just pasted. APPLIED but NOT
+zipped and NOT re-run in Gazebo:
+
+  - gain 1.9 -> 6.0 in reorient (ros2_control.xacro and gazebo_plugins.xacro)
+  - convergence grace 5.0 -> 2.0 s
+  - the descend failure now ABORTS instead of continuing
+
+  Verified after those edits: reorient 25 checks pass, harness 8/8, all XML parses.
+  NEXT ACTION: rebuild reorient.zip - the existing one is stale.
+
+  The two failures being addressed:
+  BOTTLE - reoriented correctly (tilt 0.0 deg) but "right_j4 off 0.151" during the flip
+  meant the RIGHT hand lagged and lost the object before the intended 60 deg handover,
+  so the motion stopped looking bimanual. The user cares about this: bimanual is the
+  premise of the experiment.
+  BOX - "PROTECTIVE STOP: base tilted 4.0 deg" during the DESCEND, plus
+  "left 2/2 touching, stall +0.0 mm <-- SENSOR/STALL DISAGREE", which means the left
+  fingers reached their command without the object stopping them - they were pressing
+  into the floor. Base tipped 4 deg and every later phase inherited a leaning robot.
+  Both are the controller lagging its command, hence the gain fix. UNPROVEN.
+
+  PARITY WITH PICK-PLACE, CHECKED: L1=0.180, lidar_z=0.68, MAST_Y, FINGERTIP_X and
+  release_all are all present in reorient. reach_max is pick-place-only (reorient has no
+  aim clamp yet - worth adding).
+
+
+STILL OPEN
+----------
+  - reorient box failure. Gain fix applied, unproven.
+  - reorient right-gripper disconnect during the flip. Same cause, same fix, unproven.
+  - THE ASYMMETRIC GRIP, explained but not fixed: the DetachableJoint attaches to
+    left_palm_link ONLY. So the left hand's relationship to the object is rigid and
+    exact while the right hand's is whatever inter-arm tracking gives - which means a gap
+    can only ever open on the RIGHT. Welding both palms would make a closed kinematic
+    loop that DART fights, so the honest fix is better tracking, not a second weld.
+  - perceive: needs the handover split + yaw alignment ported.
+  - navigate, final: not revised at all.
+  - faster-pick-place: never run. Speed is the one thing no offline test can judge. If
+    motion looks snappy or the base rocks, halve the gain to 3.0 first.
+  - "arms did not converge" still appears in pick-place even though it works.
+
+
+KEY NUMBERS
+-----------
+  links L1=L2=0.180, reach limit 0.360, LG 0.070, grip_dz 0.025
+  fingers 0.080 long spanning 0.030..0.110 from the wrist, so they STRADDLE the object's
+    equator - contact normal horizontal, no downward wedge, friction margin 2.72x
+  close 0.048 for everything (binding width is the full radius now)
+  s = length/2 - 0.035, hands ~15% in from each end
+  lidar_z 0.68, walls 0.90 tall, mast rods r=0.020 at y=+/-0.099
+  pick-place: reach 0.30, reach_max 0.315, lift_z 0.34, place_z 0.215, place_drop 0.016
+    pick yaws bottle 72 / can 96 / box 108 deg in the base frame, envelope +/-22
+    slots 130 / 180 / 230 deg; 180 sits on the angle wrap so the can may turn the long way
+    barriers: 35 deg chamfer, mu 0.30, foot r=0.060, crest r=0.0805 z=0.1843, len 0.260
+    pedestal 0.18 radial x 0.32 tangential, top 0.170
+  reorient: reach 0.30, flip_z 0.24, FLIP_HANDOVER 60 deg, place_drop 0.010
+    pick yaws bottle 75 / box 105 deg, grasp envelope +/-20
+    tilt_tol 8 deg, move_tol 0.030, settle_recheck 2.0 s
+  protective stop: 30 N wrist, 4 deg base tilt; warn at 15 N and 1.5 deg
+  faster variant: gain 6.0, dt_slow 1.0, dt_fast 0.7, ramp 0.4/settle 0.5, grace 2.0
+
+
+PROCESS, AND THIS IS THE PART TO ACTUALLY KEEP
+-----------------------------------------------
+  - RUN THE HARNESS BEFORE EVERY ZIP. Four bugs and four wasted round trips came from
+    not having it. It takes seconds.
+  - ASSERT EVERY str.replace. Three separate bugs shipped because a patch script's
+    anchor did not match and str.replace reports nothing when it changes nothing. One
+    script even raised before its final write, so NONE of its edits landed while its
+    progress messages said "ok" - that is how reorient shipped without two imports.
+  - A PASSING SUITE IS NOT EVIDENCE if the suite never executes the node. The geometry
+    tests passed through every one of these.
+  - THE USER'S PHYSICAL OBSERVATIONS WERE RIGHT EVERY TIME and faster than my analysis:
+    "the barricade extends from the length side" was a real cross-slot intrusion; "the
+    sides are still extending outwards" was a real zero-margin rim; "one gripper has more
+    clearance" was the single-sided weld; "the lidar is floating" was 24 mm rods holding a
+    sensor 525 mm up. Take them literally and check the arithmetic they imply.
+  - WHEN A SWEEP SAYS "NOTHING WORKS", DISTRUST THE SWEEP FIRST. Two of mine were wrong:
+    a default argument bound at definition time so the swept variable never changed, and
+    a full_cycle that ignored the flip_z it was handed.
+  - I was wrong out loud several times and said so: claiming two of reorient's objects
+    were unreachable (I evaluated world azimuths the code never uses), and blaming
+    singularity for the convergence warnings (the elbow sits at 64-114 deg, nowhere near
+    straight). Correcting these in front of the user was worth more than being right.
+================================================================================
+
+
+================================================================================
+ROUND 2 - 2026-09-20. THE STARTUP TRANSIENT, AND A GAIN CHANGE I HAD TO UNDO.
+================================================================================
+
+WHAT THE 2026-09-20 RUN SHOWED
+------------------------------
+reorient at gain 6.0 was far WORSE, not better: 0/2 objects, the bottle thrown 3.153 m,
+the base shoved off its spot, and every wall fit failing on 9 to 23 beams where the good
+run had 165. The chain, all of it visible in the log:
+
+  1. Every arm joint loaded at initial_value 0.0, which is both arms STRAIGHT OUT
+     horizontally - each hand at (0.510, +/-0.120, 0.240), r = 0.524 m, 0.35 m outside
+     the base's own 0.1775 m radius. Verified by FK, not assumed.
+  2. The first command was the travel pose: 2.191 rad (126 deg) of error at j2 and
+     0.388 m of hand travel, as a single step. At gain 6.0 the proportional term
+     saturated the 12 N.m joint limit and the arm whipped - 36.8 N at the left wrist with
+     nothing in its hand, 4.4 s in, BEFORE "1/7 facing the object" printed.
+  3. The protective stop did exactly what it was told and HELD POSITION. So both arms
+     froze still extended, having never reached the travel pose.
+  4. face() then rotated the base with two 0.52 m arms stuck out - a windmill. That is
+     what threw the objects and shoved the robot.
+  5. Displaced, the LiDAR lost the walls, every fit was rejected, and the new
+     "ABORT: heading not confirmed" fired. That part worked as designed.
+
+  The startup sweep does NOT pass near the objects (closest waypoint 311 mm) - checked,
+  so the objects were struck by the FROZEN arms during rotation, not on the way to park.
+
+FIXED
+-----
+  1. THE ARMS NOW LOAD ALREADY PARKED. ctrl_joint gained an init parameter and all 12
+     arm joints pass their travel-pose angle, so the first command is a no-op and there
+     is no transient to survive. This was wrong at ANY gain; 6.0 only made it violent.
+     reorient and faster-pick-place.
+  2. GAIN BACK TO 1.9 in both. I raised it believing lag caused the box failure. Lag was
+     a symptom. 1.9 is what pick-place is confirmed working at.
+  3. THE PROTECTIVE STOP NOW DEPENDS ON WHETHER WE ARE CARRYING. Holding something ->
+     freeze, because the object is slaved to the welded palm and moving is how it gets
+     crushed. Empty-handed -> retreat to the parked pose, because freezing mid-transit
+     strands the arm somewhere that was never valid, which is what set up the windmill.
+     Publishes the travel trajectory directly, NOT via travel_pose, so it cannot recurse
+     back into send_pair.
+  4. GUARD: test_the_arms_load_already_parked, in both suites. Asserts every arm joint's
+     init matches the travel pose AND that the gain is still 1.9. Negative-tested three
+     ways - un-parking one joint, deleting the init= attribute, and raising the gain -
+     each fires with the reason spelled out.
+
+  reorient 26 pass / harness 8 ok. faster-pick-place 61 pass / harness 9 ok.
+  pick-place DELIBERATELY UNTOUCHED and re-verified: 60 pass, harness 9 ok, gain 1.9,
+  zero init= attributes. It is the only confirmed-working section; do not edit it.
+
+A PROCESS MISTAKE WORTH REMEMBERING
+-----------------------------------
+I appended the new guard to the END of test_flip.py. The runner is a
+`if __name__ == '__main__':` block that walks globals() - so a function defined BELOW it
+does not exist yet when the loop runs. The test was silently never collected and the
+count stayed at 25. I had asserted that the append happened, but not that the test would
+RUN. Assert the OUTCOME, not the edit: check the count went up.
+
+STILL OPEN, UNCHANGED BY THIS ROUND
+-----------------------------------
+  - THE RIGHT GRIPPER DETACHING is structural, not tuning, and my earlier "fix it with
+    better tracking" was wrong. DetachableJoint is on left_palm_link ONLY, so the
+    object's pose is rigidly slaved to the left hand and NOTHING makes it follow the
+    right hand. Any difference between the arms appears as a gap, and only ever on the
+    right. The fix is a SECOND weld on right_palm_link, attached at the grasp and
+    detached at the 60 deg handover - which is what the choreography already claims
+    happens. The closed loop then exists only during the two-handed phase, and both
+    welds derive from the same rigid transform so they do not fight. NOT YET DONE -
+    it is a design change and the user asked to keep this round small.
+  - THE BOX'S 4 deg BASE TILT during its descend, from the gain-1.9 run. Real and
+    separate: the bottle succeeded before it, so it is not startup fallout. Not isolated
+    yet. Object spawns were checked and are CORRECT (bottle axis 75, box axis 50, both
+    matching the config), so it is not a spawn mismatch.
+  - perceive, navigate and final still carry the unparked-arm defect. The guard is not
+    in their suites.
+================================================================================
+
+
+================================================================================
+ROUND 3 - 2026-09-20 evening. THE BOX GRASP FIXED; THE RIGHT HAND EXPLAINED.
+================================================================================
+
+FIXED AND CONFIRMED IN GAZEBO
+  The box's grasp frame. psi_pick was computed BEFORE face(), so it used the pre-turn
+  heading - 53.3 deg wrong for the box, 0.0 for the bottle (azimuth 0, so the bug was
+  arithmetically invisible on the only object that ever worked). The run now prints
+  "grasp frame: hands along +104.8 deg in the base frame = +50.0 deg in the world
+  (object axis is +50.0)". Correct. aim() is wired in too - it had existed since the
+  port, with a docstring describing this exact fault, and was called zero times.
+
+THREE MISTAKES OF MINE, CORRECTED THIS ROUND
+  1. GAIN. Tried 6.0 twice. It tracks 3x better on paper (0.151 rad against 0.448) and
+     it makes the arm RING - the base shakes and the robot walks. The file's original
+     comment already said "4.0+ saturates the joint velocity limit so the arm rings".
+     It was right. Back to 1.9 and the test now asserts it. LEAVE IT.
+  2. extra_wait 5.0 -> 2.0. Cut for speed. At gain 1.9 the arm needs longer than 2 s to
+     settle, so phases that had been quiet for twenty runs began reporting
+     "did not converge". Restored to 5.0.
+  3. THE DESCEND ABORT WAS GATED ON NON-CONVERGENCE, which killed the box at 0.221 rad
+     - the second best tracked move in the run, visibly clean in the simulator - while
+     the flip missed by 0.484 rad in the same run and carried on. Every phase of this
+     robot misses tolerance at gain 1.9, so gating one phase on it is arbitrary. What
+     justified the original abort was base tilt 4.02 deg with fingers in the floor, so
+     the gate is now self.overload() - real danger - and non-convergence only warns.
+
+THE CONTACT SENSORS WERE BLIND, AND NOT FOR THE REASON I THOUGHT
+  The callback did contact = len(msg.contacts) > 0, which self-clears ONLY if Gazebo
+  publishes when contact ceases. Across every run we have, every report reads
+  "2/2 touching" - never 0/2, never 1/2, including the run where the right gripper was
+  watched losing the object completely. The flag latches high after the first touch.
+  Catalogue item 31 fixed WHERE the sensor publishes; nobody checked the signal comes
+  back DOWN.
+  FIX: contact is now a TIMESTAMP, and touching() means "reported within 0.4 s". That
+  is right either way - if Gazebo publishes empties the stamp stops advancing, and if
+  it only publishes on contact then silence IS absence. This is how you read any
+  sensor that reports events rather than state.
+
+  AND CONTACT IS NOT HOLDING. BIMANUAL CHECK now reads the LOAD SHARE. The 2026-09-20
+  run measured left 6.1 N against right 1.7 N - a 22% share - while both hands reported
+  2/2 fingers touching. A finger brushing the surface registers exactly like a finger
+  bearing load. Below MIN_LOAD_SHARE = 0.25 the hand is along for the ride.
+  Negative-tested with those exact numbers; it reports
+  "THE RIGHT HAND IS ONLY RESTING ON IT - 22% of the load against a 25% minimum".
+
+WHY THE RIGHT HAND LOSES THE OBJECT - the mechanism, stated properly
+  The user watched it lose contact COMPLETELY, right as the bottle is lifted and about
+  to be rotated. The log agrees: "LIFT CHECK z=0.193, wanted 0.240" - the object is
+  47 mm LOW. The object is welded to the LEFT palm, so it follows the left arm's ACTUAL
+  pose, which lags. The right hand is commanded to its PLANNED pose. The gap between
+  them is exactly the left arm's lag - 47 mm - against 20 mm of finger slack. So the
+  right hand is nowhere near the object, and the lift is where the lag is worst because
+  it is the first loaded move.
+  This is NOT tuning. The right hand tracks the plan; the object tracks the left arm.
+  Two options, neither done:
+    (a) SLAVE THE RIGHT HAND TO THE LEFT ARM'S MEASURED STATE. Compute the right
+        hand's target from the left arm's actual joint positions, not from the plan.
+        The right hand then follows the object wherever the left arm actually put it.
+        No closed loop, and it is what real bimanual coordination does - one arm
+        leads, the other is slaved to the leader's measured state. PREFERRED.
+    (b) A SECOND DetachableJoint on right_palm_link, released at the 60 deg handover.
+        Makes the grip genuinely two-handed but creates a closed kinematic loop
+        through the object for that phase, which DART may fight. Unprovable offline.
+
+  reorient 27 pass / harness 11 ok. pick-place untouched 60 / 9.
+================================================================================
+
+
+################################################################################
+#  ROUND 4 - 2026-09-21. THE BOX FIXED, FRICTION PROVEN, THE HANDOVER UNSOLVED.
+#  Read the NEXT SESSION TASKS block at the bottom before touching anything.
+################################################################################
+
+FIXED AND CONFIRMED IN GAZEBO
+-----------------------------
+  THE BOX GRASP FRAME. psi_pick was computed BEFORE face(), so it used the pre-turn
+  heading. psi = axis_yaw - heading only cancels if the heading is the one in effect
+  WHEN THE HANDS ARE PLACED. Consequence: bottle azimuth 0 -> pre == post, error 0.00
+  deg, worked for weeks; box azimuth -55 -> psi 51.45 instead of 104.78, 53.3 deg out,
+  each hand landing 67 mm from the end it aimed at. The only object that ever worked is
+  the one whose azimuth is zero, where the bug is arithmetically invisible.
+  Now printed every cycle and verified: "grasp frame: hands along +104.8 deg in the base
+  frame = +50.0 deg in the world (object axis is +50.0)".
+
+  aim() IS WIRED IN. It had existed since the port, with a docstring describing this
+  exact fault, and was called ZERO times - the wall fit produced a full (x, y, heading)
+  every cycle and only [2] was ever read. The cycle now aborts if there is no fix rather
+  than silently falling back to the nominal point.
+
+  RETURN HOME. run() now releases everything, parks the arms, then turns the base back
+  to its starting heading. Arms first, deliberately: turning with the arms still out at
+  the placement pose is how the 2026-09-20 run swept its objects across the room. Wired
+  into the harness driver too, which had only ever called cycle() - return_home() was
+  code no offline check executed.
+
+  THE RETREAT LIFT. Raised to 0.140 above the object's top before going home, taking
+  fingertip clearance from +45 mm to +82 mm. NOTE: the "arm goes around the box" the user
+  reported turned out to be a stale build/install, not a real fault, so this change is
+  margin rather than a fix. It costs ~6 s per object; drop RETREAT_UP to reclaim it.
+
+THE SLIP MONITOR WAS MEASURING GEOMETRY, NOT SLIP
+-------------------------------------------------
+  It compared the object's centre against the MIDPOINT OF THE TWO HANDS in the BASE
+  frame. But _ends places both grasp points grip_dz off the object's axis along the
+  object's OWN up, so that offset turns with the object:
+
+      apparent movement = 2 * grip_dz * sin(theta/2)
+                        = 6.5 mm at 15 deg, exactly 15.0 mm at 34.9 deg
+
+  matching both logs to the millimetre. It aborted every flip at 35 degrees, in BOTH
+  grasp modes. THE WELD RUN PROVED IT: an object rigidly joined to the palm reported
+  15.0 mm of "slip". FIXED by measuring in the LEFT HAND'S frame, which rotates with the
+  object, so a held object is stationary by construction - verified 0.00 mm at
+  0/15/35/60/90 deg while a genuine 12 mm shift still reads 12 mm. Guarded by
+  test_slip_is_measured_in_a_frame_that_rotates_with_the_object, negative-tested.
+
+FRICTION MODE: THE RESULT IS REAL, AND SO IS ITS LIMIT
+------------------------------------------------------
+  THE GOOD PART, and it is the thing this section exists to show:
+
+      friction: left 2/2 (8.0 N) | right 2/2 (13.3 N) -> right takes 62%
+      weld:     left 0/2 (6.1 N) | right 0/2 ( 1.7 N) -> right takes 22%
+
+  Both hands genuinely sharing load through the entire two-handed rotation, with no slip
+  during it. Under the weld the right hand carried 22% and the contact sensors were
+  filtered blind (the DetachableJoint pulls the object into the robot's tree, so Gazebo
+  filters finger-object collisions - that is why a hand carrying 6.1 N reported 0/2
+  touching). Friction makes the bimanual claim true instead of asserted.
+
+  THE FAILURE: the handover drops it, every time.
+
+      HANDOVER CHECK [bottle]: lower hand was holding, object moved 200 mm -> SAGGED
+      HANDOVER CHECK [box]:    lower hand was holding, object moved  83 mm -> SAGGED
+
+  At 60 deg the right hand opens and withdraws and step 7/8 expects "the welded hand
+  alone" to finish. IN FRICTION MODE THERE IS NO WELD. The entire handover design -
+  FLIP_DIR, the one-sided flip envelope, "the welded hand ends on top" - exists ONLY
+  because one hand is privileged. Shipping friction without removing the handover was
+  the mistake.
+
+WHY ONE HAND CANNOT HOLD IT - and the structural finding
+--------------------------------------------------------
+  One hand grips 85 mm off the object's centre, so it must resist 0.45 x 9.81 x 0.085 =
+  0.375 N.m. A flat pad on a 90 mm cylinder is a LINE contact, worth ~0.090 N.m. Short
+  by 4.2x. THIS IS NOT A SIMULATION ARTEFACT - a real gripper built this way drops it
+  too. Two hands work because they straddle the centre and carry the weight as a force
+  couple, not as friction torque at one pad.
+
+  *** THE STRUCTURAL FINDING, and it is the thing a new gripper has to attack. ***
+
+      The object lies on the floor, so its axis is at height r.
+      The wrist stands off grip_dz + LG above the grasp point.
+      So the equator's depth along the finger = grip_dz + LG = 0.025 + 0.070 = 0.095
+      and r CANCELS. The equator is 95 mm down the finger for ANY object size.
+      Plate below the equator = FINGERTIP_X - 0.095 = 0.015. Fifteen millimetres.
+
+  The torque arm is therefore capped at 15 mm by THE GRIPPER'S OWN STANDOFF, not by the
+  object. Verified consequences:
+    * smaller objects make it WORSE, not better (60 mm diameter leaves 0 mm of plate)
+    * extending the plate trades 1:1 against floor clearance, which is only 13.8 mm:
+        tip 0.117 -> arm 22 mm, 0.396 N.m HOLDS, 6.8 mm floor clearance  (too tight)
+        tip 0.125 -> arm 30 mm, 0.540 N.m HOLDS, -1.2 mm - fingers in the floor
+
+THE TRAPEZOIDAL JAW - shipped, corrected, and insufficient
+----------------------------------------------------------
+  Each finger now carries two ridges 6 mm proud of the flat pad, 15 mm either side of
+  the equator (link x 0.065 +/- 0.015 -> finger x 0.080 and 0.110). Cuboid rests on the
+  two ridge tops, cylinder wedges between them and cannot roll, sphere is captured.
+  A two-finger jaw still cannot stop a sphere spinning about the axis through its
+  contacts - that needs three fingers.
+
+  I GOT THE PLACEMENT WRONG FIRST TIME and the user caught it from the simulation before
+  the arithmetic did, again. I centred the ridges on the pad's own midpoint (link x
+  0.040) instead of the equator (0.065), so they landed at finger x 0.048 and 0.092: the
+  upper one 47 mm from the axis, OFF THE OBJECT IN AIR, the lower one 3 mm above the
+  equator. One line contact per finger, no better than a flat pad, biased onto the upper
+  curve where it WEDGES THE OBJECT DOWNWARD - fault E29, which this project had already
+  fixed once by lengthening the fingers. For the box the upper ridge was in air too, so
+  the box was held worse than before. The user predicted that second part unprompted.
+
+  Corrected placement is verified offline but UNPROVEN IN GAZEBO. It delivers 0.270 N.m
+  at 6 N against 0.375 needed - still short by 1.39x. My earlier claim of a 22 mm arm
+  was wrong; it is 15 mm, because the ridges must straddle the equator AND stay on a
+  plate that ends at 0.110.
+
+  FINGER EFFORT IS 6 N (was 3). Kept at the user's request. The corrected arithmetic no
+  longer justifies it on its own - it was chosen when I thought the arm was 22 mm.
+  30 N and 8 N were both rejected years of debugging ago for crushing and for levering
+  the base off its wheels, though that was a flat plate pressing into the body. WATCH
+  the BASE CHECK and the wrist loads: the 6 N run showed 10-12 N at the grasp and
+  14-19.5 N during the flip, against 3-4 N at 3 N of effort.
+
+  arm.xacro HAS DELIBERATELY DIVERGED: reorient 57ced680, the other five 3889235a.
+  Nothing tested that invariant before, only manual md5 sweeps. If the jaw is ever
+  proven, port it to pick-place and restore the invariant.
+
+FOUR VACUOUS CHECKS - the process lesson of this round
+-----------------------------------------------------
+  I wrote four checks this session that could not fail, and each one reported success on
+  a run that had already failed:
+    1. HANDOVER CHECK measured whether the object moved when the lower hand released -
+       but the object was welded to the OTHER hand, so it could not move. It would have
+       reported "held" with the right arm physically removed.
+    2. BIMANUAL CHECK counted contacts while the weld had filtered the contact sensors
+       blind, so it read 2/2 on hands that were not touching anything.
+    3. REGRASP HELD compared slip against a reference that regrasp() had just
+       re-captured, so it always read ~0. It reported HELD on an object lying on the
+       floor.
+    4. The harness's grasp-axis check used o.get('axis_yaw', measured) where the key is
+       'axis_deg', so it compared the measurement with itself. Caught before shipping.
+  A check that cannot fail is worse than no check, because it manufactures confidence.
+  Before adding an assertion, BREAK THE THING IT WATCHES AND CONFIRM IT FIRES.
+
+  Also: a patch script that writes once at the end and raises before it prints "ok" for
+  every edit that never landed. This bit me twice today - once on the config that stayed
+  at 60 deg while the code said 70, once on the whole friction wiring. WRITE AFTER EACH
+  EDIT, and assert the OUTCOME (the test count went up), not the edit.
+
+
+################################################################################
+#                                                                              #
+#   *****  NEXT SESSION TASKS - DO THESE, IN THIS ORDER  *****                  #
+#                                                                              #
+################################################################################
+
+  TASK 1 - THE CENTRE REGRASP. This is the real fix and everything else this session
+  was an attempt to avoid it. Before the handover, move the LEFT hand from the object's
+  END to its CENTRE, grip there, then release the right hand. The lever arm becomes
+  zero, so the torque requirement becomes zero, and the original 3 N gripper holds.
+  It is what a person does.
+      SCOPE, so it is not underestimated: finish_flip_waypoints, lower_waypoints,
+      settle_waypoints, release_waypoints and retreat_to_travel_waypoints ALL take `s`
+      and place both hands at +/- s through _ends. Moving one hand to the centre means
+      s_left = 0 for every one of them, plus a new transit move that slides the hand
+      along the object without letting it rotate in the grip, plus the clearance check
+      that the right hand can withdraw past a 240 mm object.
+      Do this with the suite as a net and write after each edit.
+
+  TASK 2 - RECONSIDER 6 N ONCE TASK 1 LANDS. With the lever arm at zero the grip needs
+  nothing like 6 N. Revert to 3 N and confirm, because 6 N doubles every contact force
+  and the historical crushing failures were at 8 N.
+
+  TASK 3 - DECIDE THE JAW'S FATE. The corrected trapezoidal geometry is unproven in
+  Gazebo and insufficient on its own. Either prove it and port it to pick-place to
+  restore the arm.xacro invariant, or revert it and take the invariant back now. Do not
+  leave it diverged and unproven indefinitely.
+
+  TASK 4 - THE GRIPPER REDESIGN, if the standoff cap still bites. The honest answer is
+  an UNDERACTUATED DISTAL PAD: a short second finger segment on a passive sprung
+  revolute joint that self-aligns to the surface. It gives area contact on cuboids,
+  cylinders and spheres alike and reaches below the equator WITHOUT extending the whole
+  plate into the floor. Cost: four new joints, ALL_JOINTS 16 -> 20, controller config,
+  harness and test updates. The cheaper alternative is shortening LG from 0.070, which
+  lifts the equator up the finger - but LG is baked into the IK, the reach budget, the
+  flip envelope and the station sweep.
+
+  TASK 5 - HOUSEKEEPING. Rewrite test_the_retreat_does_not_sweep_the_standing_object:
+  it does not fire on the old behaviour, because that motion measured +45 mm and never
+  actually collided. It must measure "goes OVER, not AROUND" - the fingertips must be
+  above the object's top whenever they are within ~150 mm of its axis - rather than
+  measuring collision.
+
+  DO NOT TOUCH pick-place. It is the only confirmed-working section: 60 checks, harness
+  9/9, gain 1.9, flat pads, 3 N, no init= attributes. Re-verify it after any shared-file
+  change.
+
+  STATE AT HANDOVER: reorient 29 checks pass, harness 12/12, grasp_mode: friction,
+  gain 1.9, finger effort 6 N, trapezoidal jaw with corrected ridge placement,
+  reorient.zip 114 K built 2026-09-21 16:54.
+################################################################################
+
+
+################################################################################
+#  ROUND 5 - 2026-09-21. THE TORQUE CRISIS WAS A MISDIAGNOSIS. TASKS 1-3, 5 DONE.
+#  The NEXT SESSION TASKS block ABOVE is superseded by the one at the very bottom.
+################################################################################
+
+TASK 1 WAS BUILT ON A WRONG NUMBER. THE CENTRE REGRASP WAS NOT NEEDED.
+----------------------------------------------------------------------
+  The single-hand requirement was quoted all session as 0.375 N.m = m*g*half_length.
+  That is the HORIZONTAL object. The object is NEVER horizontal in one hand - it is only
+  ever horizontal while BOTH hands are on it. The true lever arm is
+
+      | half * cos(theta) - grip_dz * sin(theta) |
+
+  because gravity acts at the centre of mass, the grip sits grip_dz off the axis, and
+  both rotate with the object. So:
+
+      0 deg    85.0 mm    0.375 N.m   <- the figure that drove the whole redesign
+     60 deg    20.8 mm    0.092 N.m   <- the actual handover
+     70 deg     5.6 mm    0.025 N.m
+     73.6 deg   0.0 mm    0.000 N.m   <- CoM hangs directly under the grip
+     90 deg    25.0 mm    0.110 N.m   <- the worst case of the single-handed phase
+
+  WHY IT DROPPED, arithmetically: a flat pad at 3 N gives 0.090 N.m against the 0.092
+  needed at 60 deg. 0.98x. Dead even. Not a 4.2x deficit - a coin flip that lost. The
+  same margin trap as the section A lift, and I diagnosed it as a torque famine and spent
+  a session on jaw geometry and finger force chasing it.
+
+  CONSEQUENCE: the centre-regrasp refactor was NOT done and is NOT needed. If a future
+  session is tempted by it again, read this section first.
+
+DONE - TASK 1: FLIP_HANDOVER 60 -> 70 DEGREES
+---------------------------------------------
+  choreography.py:68 and config/objects.yaml:55, moved TOGETHER (test_config_matches_
+  this_file fails if they drift). 70 deg was already analysed in round 3 and held back.
+  It is now the right choice for two independent reasons: it puts the release within
+  4 deg of the torque MINIMUM, and it makes the rotation 78% two-handed instead of 67%,
+  which strengthens the bimanual claim the section exists to demonstrate.
+  Peak requirement over the single-handed phase 0.110 N.m; jaw provides 0.270 -> 2.4x.
+
+DONE - TASK 2: KEEP 6 N, NOW WITH ARITHMETIC BEHIND IT
+------------------------------------------------------
+  The guard was used to test the alternative rather than argue about it: at 3 N the
+  corrected jaw gives 0.135 N.m against the 0.110 peak = 1.23x, below the 1.5x minimum.
+  6 N gives 2.4x. Keep 6 N. (Note this is a DIFFERENT justification from round 5's
+  original one, which rested on a 22 mm torque arm that does not exist.)
+
+DONE - TASK 3: THE DIVERGENCE IS NOW DELIBERATE AND TESTED
+----------------------------------------------------------
+  reorient keeps the ridged jaw at 6 N; the other five keep the flat pad at 3 N. They
+  are ALLOWED to differ - reorient is the only section that carries an object one-handed.
+  NOT ported to pick-place, because the jaw is still unproven in Gazebo and pick-place is
+  the only section known to work; porting unproven geometry into it is the wrong trade.
+  Pinned by test_the_arm_xacro_divergence_from_the_other_sections_is_deliberate, which
+  asserts reorient HAS the ridges at 6 N, the other five share one file, and that file
+  does NOT have ridges. It skips cleanly when shipped in isolation (the zip has no
+  siblings). When Gazebo confirms the jaw: port it, re-verify pick-place, delete the test.
+
+DONE - TASK 5: THE RETREAT GUARD, AND A METRIC I TRIED AND THREW AWAY
+--------------------------------------------------------------------
+  Threshold raised from 20 mm to 60 mm, CALIBRATED against measurement rather than
+  chosen: worst fingertip clearance is 76.7 mm with the retreat lift and 45.0 mm without
+  it, so 60 mm sits between and the guard now fails the behaviour it describes. At 20 mm
+  BOTH passed, which is why it was vacuous.
+
+  A bearing-sweep metric was written first, on the theory that the complaint was the hand
+  going AROUND the object rather than over it. MEASURED AND DISCARDED: 61.1 deg with the
+  lift, 60.7 deg without. Both paths turn through the same arc; the lift only changes
+  height. Height is the only thing that differs, so height is what is asserted. Recorded
+  in the test docstring so nobody re-derives it.
+
+NEW RUNTIME REPORTING
+---------------------
+  report_single_hand_torque() logs, at the handover, the worst requirement over the rest
+  of the single-handed phase against what the jaw provides:
+
+      ONE-HAND TORQUE [bottle]: worst 0.110 N.m at 90 deg of flip, jaw provides
+                                0.270 N.m -> 2.4x  sufficient
+
+  So the number that was misquoted for a session is now on the record next to every run.
+
+TWO BUGS MY OWN CHECKS CAUGHT THIS ROUND - both worth the process they cost
+--------------------------------------------------------------------------
+  1. The divergence guard asserted "'RIDGE_W' in mine", which passed even with the
+     property renamed away, because the ${RIDGE_X - RIDGE_W} REFERENCES keep the bare
+     string present. A substring test where a declaration test was needed. Found by
+     negative-testing, which is the only reason it is not a fifth vacuous check.
+  2. report_single_hand_torque() used a bare GRIP_DZ, which does not exist in task_node.
+     The HARNESS caught it - "cycle returned NameError" - because the harness runs the
+     real node. The offline suite alone would have shipped it.
+
+  Also: a stale __pycache__ made a restored file look broken and briefly suggested a
+  negative test had corrupted something. Clear __pycache__ as part of verification, the
+  same way build/install/log must be cleared for Gazebo.
+
+VERIFIED AT END OF ROUND 5
+--------------------------
+  reorient           31 pass  0 fail   harness 12/12
+  pick-place         60 pass  0 fail   harness  9/9    (untouched, md5 3889235a)
+  faster-pick-place  61 pass  0 fail   harness  9/9
+  66 xacro/sdf parse, 79 python files compile, 0 bad
+  code/config agreement checked: FLIP_HANDOVER 70/70, RIDGE_W 0.015/0.015, effort 6.0/6.0
+  reorient.zip 118 K, 2026-09-21 17:24
+  NOT VERIFIED IN GAZEBO - no run has exercised any of this.
+
+
+################################################################################
+#                                                                              #
+#   *****  NEXT SESSION TASKS - supersedes the earlier block  *****             #
+#                                                                              #
+################################################################################
+
+  TASK A - RUN IT IN GAZEBO. Everything in rounds 4 and 5 is offline-verified and
+  Gazebo-unproven. Build clean: rm -rf build install log, because config/objects.yaml
+  ships via data_files and --symlink-install does not cover it.
+  The lines that decide it:
+      ONE-HAND TORQUE ... -> 2.4x sufficient        (should print at the handover)
+      GRIP CHECK ... 2/2 touching                  (0/2 with a stall = wedging again)
+      HANDOVER CHECK ... clean handover             (was SAGGED / NOT touching)
+      FLIP CHECK ... near 0 deg from vertical       (was 90 - it never came upright)
+      BIMANUAL CHECK ... both hands carrying        (the point of the section)
+  Watch the wrist loads: 6 N gave 10-12 N at the grasp and 14-19.5 N in the flip, against
+  3-4 N at 3 N of effort. If BASE CHECK exceeds 1.5 deg, 6 N is levering the base.
+
+  TASK B - IF THE GRIP STILL READS 0/2 WITH A STALL, the ridges are still contacting
+  where they should not. The equator sits grip_dz + LG = 95 mm down the finger for ANY
+  object radius (r cancels, because the object lies on the floor). Re-derive from that,
+  not from the pad's own midpoint - that was the round-4 bug.
+
+  TASK C - IF IT HOLDS, port the jaw to pick-place, re-verify pick-place at 60 + 9/9,
+  and delete test_the_arm_xacro_divergence_from_the_other_sections_is_deliberate.
+
+  TASK D - SECTIONS C, D, E ARE UNTOUCHED AND NOW FURTHER BEHIND. They carry the old
+  object set, the old grasp geometry, the old travel pose, short fingers, no grip_dz, no
+  sensors, no harness, and none of the unparked-arm fix. C has one failing test that may
+  simply be the link lengthening to 0.180 - re-run its suite before assuming otherwise.
+
+  TASK E - THE RANDOMISED-YAW STUDY, 30+ trials. Highest value per unit risk of anything
+  left, and it is a bug-finding instrument as much as a result: the 53 deg grasp-frame
+  error was invisible at azimuth 0 and randomised yaw would have caught it on trial two.
+
+  DO NOT TOUCH pick-place: 60 checks, harness 9/9, gain 1.9, flat pads, 3 N, md5
+  3889235a. Re-verify it after any shared-file change.
+################################################################################

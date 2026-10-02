@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- THE ARMS MUST LOAD ALREADY PARKED. Every arm joint used to start at 0.0, which
+       is both arms STRAIGHT OUT horizontally: each hand at (0.510, +/-0.120, 0.240),
+       r = 0.524 m, which is 0.35 m outside the base's own 0.1775 m radius. The first
+       thing the robot then had to do was haul them 126 deg back to the travel pose -
+       2.191 rad of error at j2 and 0.388 m of hand travel, as one step.
+
+       That transient is what destroyed the 2026-09-20 run. The proportional term
+       saturated the 12 N.m joint limit and the arm whipped: 36.8 N at the left wrist
+       with nothing in its hand, 4.4 s in, before the first cycle had even printed. The
+       protective stop then did as it was told and HELD POSITION, so the arms froze
+       still extended, having never reached the travel pose at all. face() went on to
+       rotate the base with two 0.52 m arms stuck out - a windmill. The bottle ended
+       3.153 m away, the base was shoved off its spot, and the LiDAR went from 165 wall
+       beams to 9, so every wall fit failed and the cycle aborted.
+
+       Starting AT the travel pose makes the first command a no-op, so there is no
+       transient to survive. This is correct at any gain; the high gain only made the
+       consequence violent. -->
+  <xacro:macro name="ctrl_joint" params="name init:=0.0">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">${init}</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="finger_if" params="name">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">0.060</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="bimanual_ros2_control">
+    <ros2_control name="GazeboSimSystem" type="system">
+      <hardware>
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+        <!-- joint velocity = gain * position error, proportional only.
+             1.9 validated in simulation; 1.0 is too slow to converge and 4.0+
+             saturates the joint velocity limit so the arm rings. Coupled with
+             joint damping 0.7 and update_rate 200 Hz: change them together. -->
+        <!-- GAIN BACK TO 1.9. I raised this to 6.0 believing tracking lag caused the
+             box failure. That was wrong, and the 2026-09-20 run is the evidence: at 6.0
+             the 126 deg startup error whipped the arms hard enough to trip the
+             protective stop before the first cycle began, and everything after was a
+             displaced robot. Lag was a symptom, not the cause. 1.9 is the value
+             pick-place is confirmed working at. Do not raise this again without first
+             proving the parked-start fix below holds - with the arms starting parked the
+             largest steady-state error is one waypoint step, so a higher gain becomes
+             arguable, but it is unproven and it is not what is broken. -->
+        <param name="position_proportional_gain">1.9</param>
+      </hardware>
+
+      <xacro:ctrl_joint name="left_j1" init="-0.6202"/>
+      <xacro:ctrl_joint name="left_j2" init="-1.9871"/>
+      <xacro:ctrl_joint name="left_j3" init="1.6451"/>
+      <xacro:ctrl_joint name="left_j4" init="0.0000"/>
+      <xacro:ctrl_joint name="left_j5" init="1.9129"/>
+      <xacro:ctrl_joint name="left_j6" init="-2.1910"/>
+      <xacro:ctrl_joint name="right_j1" init="0.6202"/>
+      <xacro:ctrl_joint name="right_j2" init="-1.9871"/>
+      <xacro:ctrl_joint name="right_j3" init="1.6451"/>
+      <xacro:ctrl_joint name="right_j4" init="0.0000"/>
+      <xacro:ctrl_joint name="right_j5" init="1.9129"/>
+      <xacro:ctrl_joint name="right_j6" init="-0.9505"/>
+
+      <xacro:finger_if name="left_finger_l_joint"/>
+      <xacro:finger_if name="left_finger_r_joint"/>
+      <xacro:finger_if name="right_finger_l_joint"/>
+      <xacro:finger_if name="right_finger_r_joint"/>
+    </ros2_control>
+  </xacro:macro>
+</robot>

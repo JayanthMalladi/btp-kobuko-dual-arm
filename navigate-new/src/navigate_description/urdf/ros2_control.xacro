@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="ctrl_joint" params="name init:=0.0">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">${init}</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="finger_if" params="name">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">0.060</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="bimanual_ros2_control">
+    <ros2_control name="GazeboSimSystem" type="system">
+      <hardware>
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+        <!-- joint velocity = gain * position error, proportional only.
+             1.9 validated in simulation; 1.0 is too slow to converge and 4.0+
+             saturates the joint velocity limit so the arm rings. Coupled with
+             joint damping 0.7 and update_rate 200 Hz: change them together. -->
+        <param name="position_proportional_gain">1.9</param>
+      </hardware>
+
+      <xacro:ctrl_joint name="left_j1" init="-0.9000"/>
+      <xacro:ctrl_joint name="left_j2" init="-1.6500"/>
+      <xacro:ctrl_joint name="left_j3" init="2.1000"/>
+      <xacro:ctrl_joint name="left_j4" init="0.0000"/>
+      <xacro:ctrl_joint name="left_j5" init="1.4000"/>
+      <xacro:ctrl_joint name="left_j6" init="0.0000"/>
+      <xacro:ctrl_joint name="right_j1" init="0.9000"/>
+      <xacro:ctrl_joint name="right_j2" init="-1.6500"/>
+      <xacro:ctrl_joint name="right_j3" init="2.1000"/>
+      <xacro:ctrl_joint name="right_j4" init="0.0000"/>
+      <xacro:ctrl_joint name="right_j5" init="1.4000"/>
+      <xacro:ctrl_joint name="right_j6" init="0.0000"/>
+
+      <xacro:finger_if name="left_finger_l_joint"/>
+      <xacro:finger_if name="left_finger_r_joint"/>
+      <xacro:finger_if name="right_finger_l_joint"/>
+      <xacro:finger_if name="right_finger_r_joint"/>
+    </ros2_control>
+  </xacro:macro>
+</robot>

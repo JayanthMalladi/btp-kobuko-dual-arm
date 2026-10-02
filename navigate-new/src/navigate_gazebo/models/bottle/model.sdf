@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="bottle">
+    <link name="link">
+      <inertial><mass>0.15</mass>
+        <inertia><ixx>5.34e-4</ixx><iyy>5.34e-4</iyy><izz>6.75e-5</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <collision name="col">
+        <geometry><cylinder><radius>0.03</radius><length>0.20</length></cylinder></geometry>
+        <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+      </collision>
+      <visual name="vis">
+        <geometry><cylinder><radius>0.03</radius><length>0.20</length></cylinder></geometry>
+        <material><ambient>0.90 0.35 0.05 1</ambient><diffuse>0.90 0.35 0.05 1</diffuse><specular>0.3 0.3 0.3 1</specular></material>
+      </visual>
+    </link>
+  </model>
+</sdf>

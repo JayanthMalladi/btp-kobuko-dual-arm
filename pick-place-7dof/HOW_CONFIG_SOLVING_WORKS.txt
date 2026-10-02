@@ -1,0 +1,180 @@
+================================================================================
+HOW THE "SOLVING CONFIGURATIONS" CHECK WORKS
+Offline feasibility proving for the dual-arm manipulator
+================================================================================
+
+You asked how the config-solving actually works. This is the method that found
+the 4-DOF dead end, proved the 6-DOF flip possible, and then located the exact
+joint limit and shoulder position that made all 36 cases work. It costs seconds
+to run and needs neither ROS nor Gazebo.
+
+--------------------------------------------------------------------------------
+1. THE IDEA
+--------------------------------------------------------------------------------
+A motion is only possible if EVERY instant of it is possible. So instead of
+launching a simulation and watching what happens, we:
+
+    a) write down the motion as a continuous sequence of required hand poses,
+    b) sample it finely (every few degrees),
+    c) run inverse kinematics at each sample,
+    d) declare the motion feasible only if EVERY sample solves inside the
+       joint limits.
+
+If any sample fails, we know the exact instant it failed, which joint failed,
+and by how much. That converts "the arm looks wrong in the video" into
+"wrist pitch needs 128 deg but the limit is 120 deg at the 70 deg point of the
+flip" - a statement you can act on immediately.
+
+--------------------------------------------------------------------------------
+2. WHAT A "CONFIGURATION" IS
+--------------------------------------------------------------------------------
+For the flip there are three free design numbers:
+
+    reach   how far in front of the base the object is held   0.24 - 0.30 m
+    s       half the grip separation along the object's axis  0.035 - 0.07 m
+    liftZ   how high the object centre is during the flip     0.22 - 0.30 m
+
+We test the full grid: 4 reaches x 3 grips x 3 heights = 36 configurations.
+Each configuration is a whole 90 degree flip, sampled at 37 points, for BOTH
+arms - so a single sweep is 36 x 37 x 2 = 2664 inverse-kinematics solves. That
+runs in about a second.
+
+Testing a grid rather than one nominal case matters: it tells us not just
+whether the design works, but how much MARGIN it has. A design that solves only
+at one exact reach is fragile; one that solves across the whole grid tolerates
+the small errors a real robot always has.
+
+--------------------------------------------------------------------------------
+3. HOW THE MOTION IS WRITTEN DOWN
+--------------------------------------------------------------------------------
+The two hands hold the object's two ends RIGIDLY, so their poses are not free -
+they are completely determined by the object's motion. If the object rotates by
+angle theta about a horizontal axis through its own centre:
+
+    hand position(theta) = centre + R_x(theta) * (start position - centre)
+    hand rotation(theta) = R_x(theta) * start rotation
+
+That is the whole definition of a rigid grip: position AND orientation both
+follow the object. Most of the trouble earlier in this project came from
+checking only positions and forgetting that the orientation must follow too.
+
+At theta = 0 the object lies with its long axis pointing left-right, hands on
+its two ends pointing down. At theta = 90 deg the object stands upright, so its
+two ends are stacked vertically - which is exactly why the hands converge, and
+why this is the hard part.
+
+--------------------------------------------------------------------------------
+4. THE INVERSE KINEMATICS BEING TESTED
+--------------------------------------------------------------------------------
+With a 6-DOF arm whose last three axes meet at one point (a "spherical wrist"),
+IK splits into two independent halves - this is why 6 DOF costs almost nothing
+in software complexity:
+
+    STEP 1  Find the wrist centre.
+            wrist centre = grasp point - LG * (approach direction)
+            The gripper length LG is fixed and the approach direction is known
+            from the required hand rotation, so this is one subtraction.
+
+    STEP 2  Solve J1, J2, J3 for that position. Classic closed form:
+            J1 = atan2 of the horizontal offset from the shoulder
+            J2, J3 from the cosine rule on the two-link chain
+            Two solutions exist (elbow up / elbow down); we prefer elbow up.
+
+    STEP 3  Solve J4, J5, J6 for the leftover rotation.
+            R_wrist = (arm rotation from J1..J3) transposed * (required rotation)
+            Extract it as X-Y-X Euler angles: roll, pitch, roll.
+            Two equivalent solutions exist (+pitch and -pitch with both rolls
+            flipped 180 deg); we take whichever fits the joint limits.
+
+    STEP 4  Reject if anything is out of range: yaw, shoulder, elbow, or any of
+            the three wrist joints, or if the wrist centre is farther than
+            L1+L2 (0.32 m) or closer than the elbow can fold (0.096 m).
+
+No numerical solver, no iteration, no convergence tolerance. Every solve is
+exact arithmetic, so a "fail" is a real geometric impossibility, never a solver
+giving up.
+
+--------------------------------------------------------------------------------
+5. HOW A FAILURE IS DIAGNOSED
+--------------------------------------------------------------------------------
+When a sample fails, run IK again with the limits switched OFF and print what
+the joints WOULD have to be. That produces a table like this - the real output
+that decided the design:
+
+    theta   q1 yaw  q2 shldr  q3 elbow  q4 roll  q5 wpitch  q6 roll
+        0     -22       -66        86        0         70        68
+       30     -31       -61        73       25         94        57
+       60     -40       -51        60       49        118        59
+       70     -42       -46        56       58       *124        63
+       90     -45        11       -49      122       *124       138
+                                                      ^
+                                              limit was 120 deg
+
+Every joint sat comfortably in range except the wrist pitch, which needed
+124-128 deg. Nothing else was even close. So the entire 4-DOF-to-6-DOF question
+came down to one number, and the fix was to specify a wrist pitch range of
++/-140 deg - ordinary for a real 6-DOF wrist, which typically allows +/-180.
+
+This is the important habit: do not tune blindly. Ask the arm what it needed,
+and it tells you.
+
+--------------------------------------------------------------------------------
+6. HOW THE GEOMETRY WAS THEN CHOSEN
+--------------------------------------------------------------------------------
+After raising the wrist limit, 30 of 36 configurations solved. The remaining 6
+all failed with "wrist centre 0.320 m" against a 0.32 m arm - a REACH problem,
+not a joint problem. Reach is fixed, so the shoulder had to move instead.
+
+So we swept the shoulder mounting position - forward offset, lateral offset and
+height - re-running all 36 configurations for each candidate, and rejecting any
+mount that fell outside the 0.1775 m deck:
+
+    SX     SY     SZ     mount radius   configs solving
+    0.06   0.13   0.24   0.143          30
+    0.06   0.13   0.26   0.143          32
+    0.08   0.12   0.24   0.144          36   <== chosen
+    0.10   0.13   0.24   0.164          36
+    0.12   0.13   0.24   0.177          36   (too close to the deck edge)
+
+We chose SX 0.08, SY 0.12, SZ 0.24: all 36 solve, the mount sits 33 mm inside
+the deck edge so a servo bracket physically fits, and the shoulder stays low so
+the centre of mass does not rise.
+
+Note what this replaced: moving a number, launching the simulation, watching a
+video, guessing. That loop took roughly half an hour per attempt and gave an
+ambiguous answer. This sweep tested 32 candidate robots against 1152 complete
+flips in a few seconds and gave one exact answer.
+
+--------------------------------------------------------------------------------
+7. WHY THIS BECOMES A PERMANENT TEST
+--------------------------------------------------------------------------------
+The sweep is kept as a regression test, not thrown away. If anyone later edits a
+link length, a joint limit or a mount position, the test fails immediately and
+names the configuration that broke. Without it, the same edit would surface days
+later as an arm behaving oddly in a video, with no obvious cause - which is
+precisely the failure pattern this project had before.
+
+The rule the whole approach rests on:
+
+    ANY GEOMETRIC CLAIM ABOUT THE ROBOT SHOULD BE PROVABLE WITHOUT LAUNCHING
+    THE SIMULATOR. The simulator is for testing physics, contact and control -
+    not for discovering that an arm cannot reach.
+
+--------------------------------------------------------------------------------
+8. WHAT THIS METHOD CANNOT TELL YOU
+--------------------------------------------------------------------------------
+Being honest about the limits of it:
+
+  * It checks reachability and joint limits, not COLLISION. Two arms can each be
+    individually reachable and still occupy the same space. That is checked
+    separately, by asserting each hand stays on its own side of the centreline.
+  * It says nothing about dynamics: whether a joint has the torque, whether the
+    controller can track the motion, or whether the base tips. Those need the
+    simulator.
+  * It assumes the object is exactly where the model says. Position error from
+    perception is a separate problem, handled by margin in the design.
+
+So it is a necessary condition, not a sufficient one - but it is the cheapest
+and sharpest filter available, and every failure it catches is a failure that
+would otherwise have cost a full simulation cycle to find.
+================================================================================

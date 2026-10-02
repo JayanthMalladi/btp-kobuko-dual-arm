@@ -1,0 +1,305 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+<!--
+  6-DOF arm with a SPHERICAL WRIST.
+
+    J1 yaw (z) == riser == J2 pitch (y) == L1 == J3 elbow pitch (y) == L2
+       == J4 roll (x) == J5 pitch (y) == J6 roll (x) == palm + 2 fingers
+
+  The J4/J5/J6 axes all intersect at the wrist centre, which is what keeps the
+  inverse kinematics closed form: solve the wrist centre from J1..J3, then
+  extract J4..J6 from the residual rotation as X-Y-X Euler angles.
+
+  WHY SIX. A 4-DOF arm can put the hand anywhere but can only orient it within
+  one vertical plane, and that plane is fixed by where the hand has to be. Two
+  hands holding an object's two ends through a 90 deg flip need each hand's FULL
+  orientation to follow the object. Sampling that motion showed the wrist pitch
+  would have to reach 128 deg while the approach direction was simultaneously
+  constrained - impossible with fewer than three wrist axes. With three, and a
+  wrist pitch range of +/-140 deg, all 36 tested configurations solve.
+
+  Conventions (must match the behaviour package's ik.py):
+   * positive J2/J3/J5 pitch rotates DOWN (right-hand rule about +y)
+   * the grasp point is LG = 0.07 m beyond the wrist centre along the tool x axis
+   * fingers are prismatic and close along the palm's local y; positive = OPEN
+-->
+  <xacro:macro name="arm_6dof" params="side reflect">
+
+    <!-- === J1 yaw + riser === -->
+    <link name="${side}_shoulder_link">
+      <visual>
+        <origin xyz="0 0 0.05"/>
+        <geometry><cylinder radius="0.020" length="0.10"/></geometry>
+        <material name="arm_blue"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.05"/>
+        <geometry><cylinder radius="0.020" length="0.10"/></geometry>
+      </collision>
+      <xacro:cyl_inertial m="0.16" r="0.020" h="0.10">
+        <origin xyz="0 0 0.05"/>
+      </xacro:cyl_inertial>
+    </link>
+    <joint name="${side}_j1" type="revolute">
+      <parent link="base_link"/>
+      <child link="${side}_shoulder_link"/>
+      <origin xyz="${arm_mount_x} ${reflect*arm_mount_y} ${deck_top_z}"/>
+      <axis xyz="0 0 1"/>
+      <!-- EFFORT 12 N.m, was 6.0. The shoulder pitch needs 2.17 N.m to hold the arm
+           static and 3.74 N.m with a 0.5 kg payload (computed in the companion
+           rigid-body dynamics library), so a 6 N.m limit left only 1.6x margin before
+           the joint saturates - and a saturated joint cannot reach its commanded
+           position, which is what "arms did not converge, left_j5 off 0.642" looks
+           like. The errors were worse LOADED than unloaded, which is the signature.
+           12 N.m is about 3x the loaded static requirement, leaving room for the
+           acceleration of the move itself. This is a limit, not a command: it does not
+           make the arm push harder, only stops it being clipped. -->
+      <limit lower="${-yaw_lim}" upper="${yaw_lim}" effort="12.0" velocity="3.0"/>
+      <dynamics damping="0.7" friction="0.05"/>
+    </joint>
+
+    <!-- === J2 shoulder pitch + upper arm === -->
+    <link name="${side}_upper_arm_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${PI/2} 0 0"/>
+        <geometry><cylinder radius="0.022" length="0.05"/></geometry>
+        <material name="dark_grey"/>
+      </visual>
+      <visual>
+        <origin xyz="${L1/2} 0 0"/>
+        <geometry><box size="${L1} 0.045 0.032"/></geometry>
+        <material name="arm_blue"/>
+      </visual>
+      <collision>
+        <origin xyz="${L1/2} 0 0"/>
+        <geometry><box size="${L1} 0.045 0.032"/></geometry>
+      </collision>
+      <xacro:box_inertial m="0.16" x="${L1}" y="0.045" z="0.032">
+        <origin xyz="${L1/2} 0 0"/>
+      </xacro:box_inertial>
+    </link>
+    <joint name="${side}_j2" type="revolute">
+      <parent link="${side}_shoulder_link"/>
+      <child link="${side}_upper_arm_link"/>
+      <origin xyz="0 0 ${shoulder_z - deck_top_z}"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="${-pitch2_lim}" upper="${pitch2_lim}" effort="12.0" velocity="3.0"/>
+      <dynamics damping="0.7" friction="0.05"/>
+    </joint>
+
+    <!-- === J3 elbow + forearm === -->
+    <link name="${side}_forearm_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${PI/2} 0 0"/>
+        <geometry><cylinder radius="0.020" length="0.048"/></geometry>
+        <material name="dark_grey"/>
+      </visual>
+      <visual>
+        <origin xyz="${L2/2} 0 0"/>
+        <geometry><box size="${L2} 0.038 0.028"/></geometry>
+        <material name="arm_blue"/>
+      </visual>
+      <collision>
+        <origin xyz="${L2/2} 0 0"/>
+        <geometry><box size="${L2} 0.038 0.028"/></geometry>
+      </collision>
+      <xacro:box_inertial m="0.15" x="${L2}" y="0.038" z="0.028">
+        <origin xyz="${L2/2} 0 0"/>
+      </xacro:box_inertial>
+    </link>
+    <joint name="${side}_j3" type="revolute">
+      <parent link="${side}_upper_arm_link"/>
+      <child link="${side}_forearm_link"/>
+      <origin xyz="${L1} 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="${-pitch3_lim}" upper="${pitch3_lim}" effort="12.0" velocity="3.0"/>
+      <dynamics damping="0.7" friction="0.05"/>
+    </joint>
+
+    <!-- === SPHERICAL WRIST: J4 roll, J5 pitch, J6 roll ===
+         All three origins are coincident at the wrist centre, so the three
+         axes intersect. That is what decouples position from orientation. -->
+    <link name="${side}_wrist_roll_link">
+      <visual>
+        <geometry><cylinder radius="0.018" length="0.030"/></geometry>
+        <origin rpy="0 ${PI/2} 0"/>
+        <material name="dark_grey"/>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="0.018" length="0.030"/></geometry>
+        <origin rpy="0 ${PI/2} 0"/>
+      </collision>
+      <inertial>
+        <mass value="0.07"/>
+        <inertia ixx="1.5e-5" iyy="1.5e-5" izz="1.5e-5" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+    <joint name="${side}_j4" type="revolute">
+      <parent link="${side}_forearm_link"/>
+      <child link="${side}_wrist_roll_link"/>
+      <origin xyz="${L2} 0 0"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="${-wroll_lim}" upper="${wroll_lim}" effort="3.5" velocity="3.0"/>
+      <dynamics damping="0.5" friction="0.05"/>
+    </joint>
+
+    <link name="${side}_wrist_pitch_link">
+      <visual>
+        <geometry><sphere radius="0.019"/></geometry>
+        <material name="dark_grey"/>
+      </visual>
+      <collision><geometry><sphere radius="0.019"/></geometry></collision>
+      <inertial>
+        <mass value="0.07"/>
+        <inertia ixx="1.5e-5" iyy="1.5e-5" izz="1.5e-5" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+    <joint name="${side}_j5" type="revolute">
+      <parent link="${side}_wrist_roll_link"/>
+      <child link="${side}_wrist_pitch_link"/>
+      <origin xyz="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="${-wpitch_lim}" upper="${wpitch_lim}" effort="3.5" velocity="3.0"/>
+      <dynamics damping="0.5" friction="0.05"/>
+    </joint>
+
+    <!-- === J6 tool roll + palm === -->
+    <link name="${side}_palm_link">
+      <visual>
+        <origin xyz="0.016 0 0"/>
+        <geometry><cylinder radius="0.017" length="0.032"/></geometry>
+        <material name="dark_grey"/>
+      </visual>
+      <visual>
+        <origin xyz="0.032 0 0"/>
+        <geometry><box size="0.022 0.140 0.040"/></geometry>
+        <material name="arm_blue"/>
+      </visual>
+      <collision>
+        <origin xyz="0.032 0 0"/>
+        <geometry><box size="0.022 0.140 0.040"/></geometry>
+      </collision>
+      <xacro:box_inertial m="0.11" x="0.022" y="0.140" z="0.040">
+        <origin xyz="0.032 0 0"/>
+      </xacro:box_inertial>
+    </link>
+    <joint name="${side}_j6" type="revolute">
+      <parent link="${side}_wrist_pitch_link"/>
+      <child link="${side}_palm_link"/>
+      <origin xyz="0 0 0"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="${-wroll_lim}" upper="${wroll_lim}" effort="3.0" velocity="3.0"/>
+      <dynamics damping="0.5" friction="0.05"/>
+    </joint>
+
+    <!-- WRIST FORCE/TORQUE, as a UR5e has built in and a Panda estimates. Mounted on
+         j6, so it measures the entire wrench transmitted to everything distal: palm,
+         fingers, payload and any contact force. A position controller cannot feel that
+         it is pressing on something; this can. Used by check_wrist_load and by the
+         protective stop in send_pair. -->
+    <gazebo reference="${side}_j6">
+      <sensor name="${side}_wrist_ft" type="force_torque">
+        <always_on>true</always_on>
+        <update_rate>100</update_rate>
+        <topic>/ft/${side}</topic>
+        <force_torque>
+          <frame>child</frame>
+          <measure_direction>parent_to_child</measure_direction>
+        </force_torque>
+      </sensor>
+    </gazebo>
+
+    <!-- === fingers: prismatic along the palm's y === -->
+    <xacro:macro name="finger" params="side fprefix faxis">
+      <link name="${side}_finger_${fprefix}_link">
+        <!-- FINGER LENGTH: 0.080 m, starting 0.030 m out, so the tips reach 0.040 m
+             PAST the grasp point. This number has now been wrong in both directions
+             and the history is worth keeping.
+
+             TOO LONG (0.075 m starting 0.044 m out, tips 0.049 m past the grasp
+             point). With the grasp aimed at a floor-lying object's centre the tips
+             ended up 0.009-0.019 m BELOW the ground plane, so the arms fought the
+             floor on every grasp - which read as failure to converge and as a jerk
+             at pickup.
+
+             TOO SHORT (0.055 m, tips 0.015 m past the grasp point). The grasp point
+             also had to move UP by grip_dz = 0.025 m to keep the palm out of the top
+             of a 0.090 m object, and the two together left the fingertips 0.010 m
+             ABOVE the object's axis. So the fingers never reached the widest part of
+             the body: every contact was on the upper curve, which wedges a cylinder
+             DOWNWARD out of the grip (about 5 N) and left only a 1.27x friction
+             margin holding it. The user spotted this from the simulation before the
+             arithmetic did.
+
+             NOW. With the grasp 0.025 m above the axis and the tips 0.040 m past the
+             grasp point, the fingers span z = 0.030 to 0.110 about a body whose axis
+             sits at 0.045 and whose surface ends at 0.090. They STRADDLE the widest
+             point, so contact happens where the surface normal is horizontal: no
+             downward wedge, the grasp is self-centring, and the friction margin rises
+             to about 2.7x. Floor clearance is still 0.030 m, well clear of the failure
+             above. LG is unchanged, so the kinematics, the reach and the flip proof
+             all stand. Validated by collision.py, which models the fingers as bodies.
+
+             CONSEQUENCE: the binding half-width becomes the object's full radius
+             rather than its width at the grasp height, so `close` is 0.048 for every
+             object of this diameter - see E21 in ERROR_CATALOGUE.txt. -->
+        <visual>
+          <origin xyz="0.040 0 0"/>
+          <geometry><box size="0.080 0.012 0.030"/></geometry>
+          <material name="black"/>
+        </visual>
+        <collision>
+          <origin xyz="0.040 0 0"/>
+          <geometry><box size="0.080 0.012 0.030"/></geometry>
+        </collision>
+        <inertial>
+          <mass value="0.03"/>
+          <inertia ixx="1.6e-5" iyy="8e-6" izz="8e-6" ixy="0" ixz="0" iyz="0"/>
+        </inertial>
+      </link>
+      <joint name="${side}_finger_${fprefix}_joint" type="prismatic">
+        <parent link="${side}_palm_link"/>
+        <child link="${side}_finger_${fprefix}_link"/>
+        <origin xyz="0.030 0 0"/>
+        <axis xyz="0 ${faxis} 0"/>
+        <!-- EFFORT IS WHAT LIFTS THE ROBOT. Cut from 30 N to 8 N and now to 3 N.
+             The fingers are commanded PAST the object's surface, so they stall
+             against it and hold at whatever the effort limit allows. At 8 N per
+             finger that is 32 N across four fingers, applied 0.30 m out in front of
+             the wheel axle - enough of a moment to tip the base up on its casters.
+             It showed up exactly when the grippers closed on an object and again when
+             they released onto the shelf, which are the only two moments the fingers
+             push on anything. 3 N still holds a 0.5 kg object at mu=1.5 with a factor
+             of two, and cannot lift the robot. -->
+        <!-- 6 N, was 3, ported from reorient. A stronger grip with the SAME flat pad:
+             no geometry change, so the finger bodies do not move and the shelf
+             barrier clearances are untouched. The ridged jaw was NOT ported - see
+             the note in the test suite for the measurements. -->
+        <limit lower="0.008" upper="${finger_travel}" effort="6.0" velocity="0.10"/>
+        <dynamics damping="0.5" friction="0.1"/>
+      </joint>
+      <gazebo reference="${side}_finger_${fprefix}_link">
+        <mu1>1.8</mu1><mu2>1.8</mu2>
+        <!-- CONTACT SENSOR, one per finger. The grasp check used to infer contact from
+             how far short the finger stalled against its commanded position. That is
+             indirect: it cannot distinguish the object from anything else the finger
+             happens to touch, and it silently depends on the commanded over-travel
+             being larger than the detection threshold. This reports contact as a fact.
+             Four of them, so "one hand gripping and the other closing on air" - the
+             failure that kept recurring - is visible per finger rather than averaged
+             away. -->
+        <sensor name="${side}_finger_${fprefix}_contact" type="contact">
+          <always_on>true</always_on>
+          <update_rate>50</update_rate>
+          <contact>
+            <collision>${side}_finger_${fprefix}_link_collision</collision>
+          </contact>
+          <topic>/contact/${side}_finger_${fprefix}</topic>
+        </sensor>
+      </gazebo>
+    </xacro:macro>
+    <xacro:finger side="${side}" fprefix="l" faxis="1"/>
+    <xacro:finger side="${side}" fprefix="r" faxis="-1"/>
+
+  </xacro:macro>
+</robot>

@@ -1,0 +1,258 @@
+REORIENT-NEW - why this design, and what its margins are
+========================================================
+Built 2026-09-22. Offline-verified: 32 checks, harness 12/12. NOT YET RUN IN GAZEBO.
+
+THE FAILURE THIS IS BUILT AROUND
+--------------------------------
+Earlier rounds kept improving the GRIPPER while the object kept being pulled out of it.
+The gripper was never the binding constraint. The measurement that settled it:
+
+    a wrist carrying an object that weighs 4.41 N reported 19.5 N.   4.4x its weight.
+
+Gravity cannot do that. The extra force was the two arms pushing against EACH OTHER
+through the object. Two rigid grasps on one rigid body is an over-constrained closed
+chain: the arms lag by different amounts - they carry different shares, 62/38 measured -
+and position control has no give, so the mismatch has nowhere to go and becomes force.
+
+The lag had a specific cause. There is no PID anywhere: gz_ros2_control turns position
+error into a VELOCITY with one proportional gain, making every joint a first-order lag
+with a 0.53 s time constant at gain 1.9. The arms only move because they are behind.
+Raising the gain to 6.0 was tried and rang, which is what pure proportional control does.
+
+FIVE CHANGES, EACH AIMED AT THAT
+--------------------------------
+1. VELOCITY FEEDFORWARD. The arm controllers now command position AND velocity, so the
+   arm is driven by the trajectory instead of by its own error. This attacks the lag at
+   source rather than fighting it with gain.
+2. WRIST ACTUATORS 3.5/3.5/3.0 -> 12 N.m, matching the shoulders. Justified as a harmonic
+   drive; a Franka wrist is ~12 N.m, a UR5 ~28. The three joints that failed to converge
+   in the last run were exactly the three weakest.
+3. ASYMMETRIC GRIP - the load-bearing idea. Left hand 6 N grips; right hand 1.5 N only
+   supports. The support hand can transmit at most mu*N = 4.5 N of shear before it slides
+   along the object, so the internal force is CAPPED BY CONSTRUCTION at a quarter of the
+   19.5 N that was observed - not by how well the controller happens to track. Sliding is
+   the release valve, not a failure. Slip is measured against the LEFT hand, which holds.
+4. LONGER PADS, 30 -> 60 mm along the object's axis. This is what resists gravity tipping
+   the far end once one hand is alone: a pad pressing with force N over a patch of
+   half-length a resists a moment up to N*a. FRICTION DOES NOT RESIST THIS - it resists
+   sliding - which is why raising mu never fixed it. Growing the pad along the object is
+   free: it does not widen the hand, does not change floor clearance, and leaves 5 mm of
+   object beyond the pad.
+5. SILICONE PADS, mu 2.2, and the RIDGED JAW REMOVED. The ridges existed to give one hand
+   torque while carrying 85 mm off centre; the pad length does that job better and without
+   making the finger bodies 6 mm wider. Removing them also makes this file shareable with
+   the other sections again.
+
+MARGINS, AS THE RUN WILL REPORT THEM
+------------------------------------
+    GRASP QUALITY: 15 N grip x mu 1.5 = 22.5 N against 4.41 N of weight -> 5.1x
+    ONE-HAND TORQUE: worst 0.110 N.m at 90 deg, pad provides 0.360 N.m -> 3.3x
+    arm-arm clearance +0.123 (bottle) / +0.103 (box), floor +0.014, base +0.020
+
+mu is reported as 1.5, NOT the pad's 2.2, because Gazebo combines two surfaces by taking
+the minimum and the objects are 1.5. Reporting the pad would overstate every grasp by 47%.
+
+THE WEAKEST POINT, STATED RATHER THAN BURIED
+--------------------------------------------
+If the support hand let go completely while the object was still HORIZONTAL, one hand
+would need 0.375 N.m and the pad gives 0.360 - about 0.96x. That case is not part of the
+sequence: both hands are on it until the 70 deg handover, and the support hand has 2.5x
+margin on the load it actually carries. But it is the thinnest number in the design, and
+if anything is going to fail it is this.
+
+WHAT I DECIDED AGAINST, AND WHY
+-------------------------------
+A CENTRE GRIP for the left hand. It removes the gravity lever arm, and I had it built
+before measuring the consequence: it puts the two hands 85 mm apart instead of 170 mm, and
+arm-arm clearance falls from +122.8 mm to +37.8 mm, with interference at 70 deg instead of
+90. Worse everywhere that matters. The pad length achieves the same end with no cost.
+
+AN UNDERACTUATED TWO-PHALANX FINGER, which is the genuinely better gripper and would give
+an enveloping grasp instead of a pinch. Not built, because after the changes above nothing
+needs it - and it is four new joints, ALL_JOINTS 16 -> 20, plus controller, harness and
+test changes. It is the right next step if the pad ever proves insufficient.
+
+
+================================================================================
+REVISION 2026-09-22 18:15 - after the second Gazebo run
+================================================================================
+The 22 Sep run picked the bottle up and flipped it with both hands sharing load
+(8.1 N / 4.3 N, 65/35), then dropped it 198 mm the instant the support hand opened.
+
+ROOT CAUSE: there was never a pinch. "left 1/2 touching, right 1/2 touching" means ONE
+finger per hand contacted and the other closed into air. A flat pad's face sits 42 mm
+from the hand centreline against a 45 mm radius - 3 mm of overlap - so anything more than
+3 mm off centre gets shoved by the near finger while the far one misses. The object was
+merely CRADLED between two hands, which lifts and flips perfectly well and collapses the
+moment one hand leaves. Positioning error against that 3 mm: ~8 mm aim residual plus
+0.19-0.62 rad of wrist tracking, which is 20-60 mm at the fingertip.
+
+CAPTURE RANGE is therefore a first-class requirement. Three changes:
+
+1. SELF-CENTRING JAW. Two ridges 6 mm proud, 15 mm either side of the object's EQUATOR
+   (link x 0.065 = grip_dz + LG, independent of object radius). Capture +/-15 mm instead
+   of +/-3 mm, and the object rolls back to centre rather than being pushed away.
+   15 mm is the cap: the lower ridge must stay on a plate ending at link x 0.080, and
+   lengthening the plate drives the fingertips into a floor clearance of 13.8 mm.
+   `close` is now DERIVED - 6 mm plate + 6 mm ridge + 42.4 mm seat = 0.0544 - and the
+   suite asserts the derivation, because guessing it has broken two builds.
+
+2. PAD 60 -> 40 mm. The 60 mm pad left 5 mm of object beyond it and 0.19 rad of wrist
+   error moves the hand 21 mm along the object, so it overhung every cycle. Torque falls
+   to 0.240 N.m, still 2.2x the 0.110 N.m required.
+
+3. VELOCITY FEEDFORWARD REVERTED. It made tracking WORSE - worst wrist errors went from
+   0.299/0.256/0.213 rad to 0.621/0.513/0.470. Declaring both position and velocity
+   command interfaces makes gz_ros2_control apply both targets to the same joint and they
+   fight. Real feedforward needs hardware support this plugin does not offer.
+
+WHAT SURVIVES FROM REVISION 1: the asymmetric grip works. Peak wrist load fell from
+19.5 N to 8.1 N and BIMANUAL CHECK showed both hands genuinely carrying. The
+closed-chain fight is solved; it was the grasp itself that never existed.
+
+STILL THE OPEN RISK: +/-15 mm of capture against wrist tracking errors that reached
+0.62 rad. If the errors stay that large the jaw will still be out-run, and the next
+lever is the controller, not the gripper - there is no PID anywhere, only a single
+proportional gain turning position error into velocity.
+
+
+================================================================================
+REVISION 2026-09-23 - the flaps were carrying the bottle on their own
+================================================================================
+OPERATOR OBSERVATION: once lifted, the bottle rested on the curled flaps and made no
+contact with the flat pads at all, so it fell - and would certainly have failed during
+the tilt.
+
+CAUSE, and it is mine: the distal tip reach was bounded from BELOW (it must get under
+the equator) and never from ABOVE. At CURL_CLOSED = 0.80 rad the tips sat 5.9 mm INSIDE
+the object's surface, pushing it outward until it lifted clear of the pads and balanced
+on two narrow lines with nothing resisting a tilt.
+
+  curl     tip depth below eq   object half-width   tip reaches to   penetration
+  40 deg        38.0 mm              24.1 mm            22.7 mm        +1.4 mm
+  45 deg        36.2 mm              26.7 mm            20.8 mm        +5.9 mm  levers off
+  51 deg        33.9 mm              29.6 mm            18.7 mm       +10.9 mm  levers off
+
+FIX: CURL_CLOSED 0.80 -> 0.709 rad (40.6 deg), joint limit 0.90 -> 0.75. The tip is now
+2.0 mm into the surface and still 38 mm below the equator, so it wraps AND the pad keeps
+its 3 mm of contact. The guard now bounds penetration from both sides, and it evaluates
+the COMMANDED curl rather than the joint's travel limit - checking the limit was
+evaluating a pose the robot is never asked to reach.
+
+SUCTION CUPS ADDED, one per finger, FLUSH with the pad face.
+  30 mm bellows cup, -60 kPa: F = P.A = 42.4 N per cup; two on the holding hand = 84.8 N
+  against 4.41 N -> 19.2x
+Suction removes the two things that have dominated this project, because it does not
+depend on geometry: the cup seals wherever it lands within a few mm of normal (no +/-3 mm
+pinch window to miss), and it holds over an AREA (so resisting rotation no longer depends
+on pad length or ridge spacing).
+FLUSH IS THE POINT. A cup standing proud would hold the pad off the object - the same
+fault as the over-reaching flaps. The first version was 1 mm proud and the new guard
+caught it. Pad, cup and tip now all bear at once.
+
+grasp_mode: suction. The DetachableJoint models a suction gripper HONESTLY - a suction
+gripper genuinely is a detachable attachment, unlike the old 'weld' mode which was
+standing in for a grasp the hardware could not achieve.
+
+HONEST CAVEAT, coded rather than buried: attaching pulls the object into the robot's
+kinematic tree, so Gazebo filters finger-object collisions and the contact sensors go
+quiet. BIMANUAL CHECK and HANDOVER CHECK now SAY they are not measurable in suction mode
+instead of reporting a failure that is an artefact - a contact count taken after the
+attach is what made an earlier version of BIMANUAL CHECK vacuous. GRIP CHECK is still
+valid because it runs BEFORE the attach. Slip is the live evidence while carrying.
+
+================================================================================
+REVISION 2026-09-23 (2) - friction, shape-aware curl, and a fault found
+================================================================================
+CHANGES
+ 1. grasp_mode: friction. Suction fully constrains the object, which makes the second
+    hand UNNECESSARY and the bimanual claim decorative. Under friction neither hand alone
+    can control the orientation, the load share is measurable, and BIMANUAL/HANDOVER CHECK
+    report real numbers instead of "not measurable". Margins: 4.1x friction, 2.2x torque.
+    suction remains a one-line fallback.
+ 2. weld_rescue: false. It converted a FAILED friction grasp into a reported pass - the
+    experiment rescuing itself - and blinded the contact sensors while doing it.
+ 3. SHAPE-AWARE CURL. The distal curl is sized for a ROUND cross-section, whose surface
+    narrows with depth. A cuboid's face is vertical, so the same tip drove 16.1 mm into it
+    against the 2.0 mm intended - that was `wrists 19.0 N -> PRESSING ON SOMETHING` and
+    `0/2 touching` on the box, with suction carrying it in spite of the grasp. Flat objects
+    now do not curl at all; the pad already bears over the full face height.
+    TRAP FOUND: bool('false') is True, so a config `round: false` arriving as a STRING
+    would still have curled. _as_bool() fixes it. The HARNESS caught this, by reporting a
+    cuboid as round - the offline suite could not. Third time the harness has caught
+    something no offline test could.
+ 4. WITHDRAWN WRIST LEVELLED. The parked pose inherited the grasp's tool roll, so it sat at
+    j6 = -149 deg - the largest angle in the cycle, 90% of travel, on a joint that saw
+    0.17 rad of tracking error. Now -111 deg with j4 at 0. Verified the interpolation home
+    clears by +45.6 mm in the real motion (both arms travel together).
+
+KNOWN OPEN FAULT - SELF-COLLISION, finger against its own forearm
+-----------------------------------------------------------------
+collision.py checks arm-against-arm, floor, base and mast. It has NEVER checked an arm
+against ITSELF. The operator observed the fault; no test could see it.
+
+    flip    capsule bound   plate bound
+      0       + 7.9 mm       +12.5 mm    clear
+     30       - 2.2 mm       + 2.4 mm    uncertain
+     60       -14.4 mm       - 9.8 mm    REAL COLLISION
+     90       -26.0 mm       -21.4 mm    REAL COLLISION
+
+Bracketed because a circular capsule around a flat plate over-reports by up to 20 mm (the
+finger plate is 12 mm thick, its capsule 42 mm across). Even on the OPTIMISTIC bound it is
+negative from 60 deg, so this is genuine geometry, not a modelling artefact. It is shallow -
+the finger presses on its own forearm rather than blocking the motion - which is why runs
+completed anyway.
+
+NOT FIXED. test_self_collision_is_measured_and_its_state_is_known PINS the measurement so
+it cannot be forgotten, and fails in BOTH directions: if it gets worse, and if it becomes
+clear (so the bound gets tightened rather than left stale).
+Likely fixes, in order of cheapness: shorten the finger plate; move the wrist pitch axis;
+limit wrist roll during the single-handed finish.
+
+================================================================================
+REVISION 2026-09-23 (3) - suction confirmed; two geometry faults the operator saw
+================================================================================
+grasp_mode: SUCTION. This is the mode that actually stood BOTH objects upright in Gazebo
+(bottle and box, tilt 0.0 deg, drift 3 and 14 mm, right hand releasing at ~70 deg).
+friction stays available and its margins hold on paper, but suction has the confirmed
+result and nothing from here should regress it.
+THE TRADE, STATED PLAINLY: a suction attachment fully constrains the object, so the second
+hand is not load-bearing during the grasp. The bimanual claim therefore rests on the LIFT
+and on the 0-70 deg rotation, not on the grasp - and the 0-36 deg part of that rotation is
+genuinely impossible single-handed (0.375 N.m needed against 0.240 available), which is the
+defensible core of it.
+
+FAULT 1 - THE FINGERS SIT INSIDE THE GREY LINK  *** CORRECTED DIAGNOSIS ***
+I first blamed the PALM PLATE and moved it from x=0.032 to x=0.019. That was WRONG on two
+counts and has been REVERTED:
+  * it was not the body in the photographs. The operator's images show the black finger
+    emerging from the MIDDLE of the grey FOREARM, not from the palm.
+  * it cost 12.8 mm of arm-arm clearance at 90 deg (220 mm object: +9.4 -> -3.4 mm),
+    because moving the plate back toward the wrist moved it TOWARD the upper arm, which is
+    the body it actually collides with.
+THE REAL FAULT IS THE SELF-COLLISION ALREADY ON RECORD: finger against its own forearm.
+Measured in the exact pose the photographs show:
+    TRAVEL pose      -2.2 mm   forearm/fore vs fingerL
+    at the grasp    +17.6 mm   clear
+    60 deg of flip   -9.8 mm
+    90 deg of flip  -21.4 mm
+So the photographs, the travel-pose reading and the flip-phase readings are all ONE fault,
+not three. It is still NOT FIXED. It is reported live per flip segment and pinned by
+test_self_collision_is_measured_and_its_state_is_known.
+Candidate fixes, none attempted: shorten the finger plate; change the travel pose so the
+wrist does not fold the fingers back along the forearm; limit wrist pitch travel.
+LESSON: I moved a body to fix a fault I had not located, and made a different margin worse
+while doing it. The photographs were available the whole time and would have located it in
+one look.
+
+FAULT 2 - THE BOX ENGRAVED ON ONE SIDE ONLY
+Investigated the obvious suspect first and RULED IT OUT: a square cross-section presents
+45.0 mm face-on and 63.6 mm corner-on, so an uncontrolled roll would gouge 21.6 mm. But the
+box spawns at roll 1.5708 rad - exactly 90 deg - and a cuboid on a flat floor can only rest
+on a FACE anyway. It cannot balance on an edge. So roll was not the cause.
+THE ACTUAL CAUSE was the distal flap: with the curl active - which it was in the run
+observed, the shape-aware fix came afterwards - the tip drove 16.1 mm into the flat face.
+With only +/-3 mm of lateral capture, whichever side the object sat closer to absorbed the
+whole penetration while the other never reached. One side engraved, one side clear.
+ALREADY FIXED by the shape-aware curl: flat cross-sections do not curl, so the pads close
+to 42.0 mm on a 45.0 mm face - 3.0 mm, symmetric, both sides.

@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!-- Section C shelf: three pedestals on an arc at radius 0.28 m, tops at
+       z = 0.10.
+
+       Lower than section A's shelf on purpose. Section C places objects UPRIGHT, so
+       the hand must reach the pedestal height plus nearly the object's full length
+       plus clearance to descend; at 0.17 m the wrist centre lands 0.376 m from the
+       shoulder against a 0.32 m limit.
+
+       Slots 30 deg apart. An upright object only occupies its 0.09 m width, so
+       they can be much closer together than section A's, where objects lie down and
+       take up their whole length. -->
+  <model name="shelf">
+    <static>true</static>
+    <link name="link">
+      <collision name="ped1"><pose>-0.2425 0.1400 0.0500 0 0 2.6180</pose>
+        <geometry><box><size>0.16 0.12 0.1</size></box></geometry>
+        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface></collision>
+      <visual name="ped1v"><pose>-0.2425 0.1400 0.0500 0 0 2.6180</pose>
+        <geometry><box><size>0.16 0.12 0.1</size></box></geometry>
+        <material><ambient>0.72 0.72 0.70 1</ambient><diffuse>0.72 0.72 0.70 1</diffuse></material></visual>
+      <collision name="ped2"><pose>-0.2800 0.0000 0.0500 0 0 3.1416</pose>
+        <geometry><box><size>0.16 0.12 0.1</size></box></geometry>
+        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface></collision>
+      <visual name="ped2v"><pose>-0.2800 0.0000 0.0500 0 0 3.1416</pose>
+        <geometry><box><size>0.16 0.12 0.1</size></box></geometry>
+        <material><ambient>0.72 0.72 0.70 1</ambient><diffuse>0.72 0.72 0.70 1</diffuse></material></visual>
+      <collision name="ped3"><pose>-0.2425 -0.1400 0.0500 0 0 3.6652</pose>
+        <geometry><box><size>0.16 0.12 0.1</size></box></geometry>
+        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface></collision>
+      <visual name="ped3v"><pose>-0.2425 -0.1400 0.0500 0 0 3.6652</pose>
+        <geometry><box><size>0.16 0.12 0.1</size></box></geometry>
+        <material><ambient>0.72 0.72 0.70 1</ambient><diffuse>0.72 0.72 0.70 1</diffuse></material></visual>
+      <collision name="board"><pose>-0.4200 0.0000 0.30 0 0 0</pose>
+        <geometry><box><size>0.02 0.50 0.60</size></box></geometry></collision>
+      <visual name="boardv"><pose>-0.4200 0.0000 0.30 0 0 0</pose>
+        <geometry><box><size>0.02 0.50 0.60</size></box></geometry>
+        <material><ambient>0.62 0.62 0.60 1</ambient><diffuse>0.62 0.62 0.60 1</diffuse></material></visual>
+    </link>
+  </model>
+</sdf>

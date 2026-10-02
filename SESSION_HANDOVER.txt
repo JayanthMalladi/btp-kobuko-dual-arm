@@ -1,0 +1,398 @@
+================================================================================
+SESSION HANDOVER - dual-arm mobile manipulator
+Written 2026-09-18. Read this plus README.md and PROJECT_STATUS.md.
+================================================================================
+
+WHAT THIS SESSION WAS
+---------------------
+Sections A-E were built and verified offline, then run in Gazebo for the first
+time. They failed. This session was ~10 debug cycles on section A (pick-place),
+plus a full revision of B (reorient) and C (perceive). Every fault found is
+recorded below with its ROOT CAUSE, because several were not what they looked
+like and two were mine to begin with.
+
+
+WORKING SETUP
+-------------
+  My side      ~/Desktop/project/{pick-place,reorient,perceive,navigate,final}
+  Your side    ~/my_project/<section>/<section>/   (Pop!_OS, ROS 2 Jazzy,
+               Gazebo Harmonic 8.15, gz-sim 8)
+  Workflow     I edit on the Mac and tell you WHICH FILES to copy - never whole
+               packages. You asked for this explicitly; keep doing it.
+  Handover     WHENEVER A SECTION IS FINISHED AND READY TO TEST, also zip it into
+               ~/Desktop/project/<section>.zip, because that is easier to transfer
+               than picking files out by hand. Standing instruction, asked for on
+               19 Sep. Exclude __pycache__, *.pyc, build/, install/, log/, .DS_Store.
+                 cd ~/Desktop/project && rm -f <section>.zip && \
+                 zip -r -q <section>.zip <section> \
+                   -x '*__pycache__*' '*.pyc' '*/build/*' '*/install/*' \
+                      '*/log/*' '*.DS_Store'
+               Still give the short changed-file list as well - the zip is for
+               transfer, the list is so you know what to look at.
+  Build        colcon build --symlink-install   (not optional - a stale install
+               cost two debug rounds early on)
+  Run          QT_QPA_PLATFORM=xcb ros2 launch pnp_gazebo pnp.launch.py
+
+  Offline tests, run before every launch:
+     cd src/<pkg>_behavior && python3 test/test_*.py
+  Counts now:  A 37   B 18   C 16   D 11 (unrevised)   E 19 (unrevised)
+
+
+SECTION STATUS
+--------------
+  A pick-place  revised heavily. 37 checks. Runs end to end in
+                Gazebo; objects get picked and placed. Remaining doubts listed
+                under OPEN ISSUES.
+  B reorient    revised twice. 18 checks. Now carries every section A fix plus the
+                flip split described in fault 22. NOT re-run in Gazebo since.
+  C perceive    revised (vision.py added, upright-grasp path added). NOT re-run.
+  D navigate    NOT revised. Still carries the old object set, old grasp
+                geometry, old travel pose. Will fail the same ways A did.
+  E final       NOT revised. Same.
+
+  arm.xacro is byte-identical across all five sections - one robot. Any change
+  to it must be copied to all five.
+
+
+THE THREE OFFLINE VERIFICATION MODULES (the real deliverable)
+-------------------------------------------------------------
+Every failure this session came from something the tests did not model. Three
+modules now close those gaps. Keep them; they are what makes changes safe.
+
+  collision.py   (A, B, C)  Every arm link as a capsule. Checks arm-vs-arm,
+                 floor, base cylinder, mast. Its forward kinematics is asserted
+                 to match ik.fk() to 1e-9. Replaced the old point model of the
+                 gripper, which was why 54 offline checks passed while the
+                 section failed.
+
+  vision.py      (C)  ROS-free camera model. Tests project a KNOWN object pose
+                 to pixels and feed it back through the same measurement,
+                 requiring the pose to come back. Perception used to live inside
+                 the ROS node where nothing could test it.
+
+  wall_ref.py    (A)  LiDAR pose from two perpendicular walls. Includes
+                 synth_scan() so the fit is driven from known poses offline.
+                 Also holds aim_target(), the pure decision function - both
+                 runtime bugs in A lived in that logic, not in geometry.
+
+
+FAULT LOG - what was actually wrong, in the order found
+--------------------------------------------------------
+Robot / weld
+  1. DetachableJoint attaches at t=0 by default. Every object was welded to the
+     palm from startup: hung in mid-air ignoring gravity, and the later attach
+     was a no-op on an already-frozen pose. Needs
+     <suppress_initial_attach>true</suppress_initial_attach>. Present in all 5.
+
+  2. Fingers were 0.075 m long starting 0.044 m out, reaching 0.049 m PAST the
+     grasp point. On a 0.030 m object they were driven 25-35 mm INTO the floor
+     on every grasp. Shortened to 0.055 m starting 0.030 m out -> 0.015 m past.
+
+  3. Fingers deliberately stopped 8 mm short of the surface (to avoid pressing a
+     body already welded to the same palm), so the weld did all the work and the
+     grasp was a fiction. Now: close onto the object FIRST, weld after.
+
+  4. Finger effort 30 N -> 8 N -> 3 N. The fingers are commanded past the
+     surface so they stall at the effort limit; 8 N x 4 fingers applied 0.30 m
+     ahead of the wheel axle tips the base onto its casters.
+
+  5. Gripper command was a single step (17 mm jump) on a plain
+     JointGroupPositionController - a commanded discontinuity, which no effort
+     limit can remove. Now RAMPED over 0.8 s in 16 increments. This is the jerk
+     at gripper close and release.
+
+  6. PALM INSIDE THE OBJECT. The palm plate sits LG-0.032-0.011 = 0.027 m above
+     the grasp point. Aiming at a 0.045 m object centre put its underside at
+     0.072 while the object top was 0.090 - 18 mm interpenetration on EVERY
+     grasp. The arm pushed a rigid body into the floor and tipped the base.
+     No object height fixes this at centre-grasp: fingertips need cz > 0.031 to
+     clear the floor, palm needs cz < 0.022 to clear the top. Contradiction.
+     FIX: grasp grip_dz = 0.025 m ABOVE centre. Cylinders are narrower there, so
+     close became 0.040 for them and 0.048 for the flat-sided box.
+
+Trajectories
+  7. Phases began at poses the arm was not standing on (lift started half-way
+     up, retreat 60 mm above the release point) and were only 2 waypoints each,
+     so the controller interpolated linearly and stopped dead. Now continuous
+     and densely sampled, and arm_commander emits VELOCITIES so the controller
+     splines instead of lurching.
+
+  8. TRAVEL POSE had the two palm plates 45.7 mm INSIDE each other - the arms
+     interpenetrated from the moment the model loaded. The old test checked
+     joint limits, base radius, height and side, never body clearance. New pose:
+     hands at (0.15, +/-0.07, 0.37), +92.8 mm static, +46.0 mm through the
+     joint-space move to the grasp.
+
+World / shelf
+  9. Slots 20 deg apart gave 0.104 m between placed objects where 0.220 m was
+     needed - each placement knocked over the last. Now 130/180/230 deg.
+     A single rectangular slab that wide would intersect the base, so the shelf
+     is THREE TANGENTIAL PEDESTALS on the arc.
+
+ 10. Carry height 0.30 m put the carried object's underside at 0.255 against a
+     placed object's top of 0.260 - it struck the bottle it had just put down.
+     LIFT_Z now 0.34.
+
+ 11. Pedestal was only 10 mm wider than the object; 2 deg of heading error left
+     it overhanging. Widened 0.26 -> 0.32 tangential.
+
+ 12. ANTI-ROLL BARRIERS, two attempts. A cylinder on a flat top rolls off - in
+     the first run the bottle rolled off and landed on the robot's base - so a
+     barrier is needed. Attempt one was a plain rectangular rail and was worse
+     than the problem: a flat top face with a square edge, inside the region the
+     object is lowered into. The object landed on that face instead of the
+     pedestal and the arm went on pressing a rigid body against a rigid
+     obstruction until the robot tipped onto its casters. Moving the rails
+     sideways out of the FINGERS' path did not help, because clearing the fingers
+     was never the issue - clearing the OBJECT was.
+     Attempt two, current: each barrier is a RAMP whose only exposed surface is a
+     35 deg chamfer rising away from the slot centre. An off-centre object meets
+     an inclined plane, which turns the arm's downward motion into a sideways
+     push that seats it. The failure mode became the correction mechanism.
+       35 deg      slides rather than sticking (needs mu < tan35 = 0.70, ramp
+                   faces are set to mu = 0.30) while still giving a wide mouth
+       foot 0.056  11 mm clear of a correctly placed object either side
+       crest 0.0765 / z 0.1843, 3.5 mm inside the pedestal edge
+                   -> absorbs 31.5 mm of radial error, against 2.7 mm measured
+       height 14.3 mm  escaping needs 63 mJ; a brisk 0.15 m/s roll has 7.6 mJ
+       ends        NOT chamfered, deliberately: they are vertical faces lying
+                   outside the object's +/-45 mm footprint, so nothing can land
+                   on them. Only the chamfer is reachable from above.
+     Verified by test_shelf_barriers_are_properly_chamfered, which rebuilds each
+     ramp's foot and crest from the SDF rather than restating the constants.
+
+ 12b. THE CHAMFER NEEDED A RELEASE-ORDER CHANGE TO WORK AT ALL. A chamfer can
+     only move an object that is free to move. While the DetachableJoint weld is
+     active the object is rigidly part of the arm and a sideways force just fights
+     the position controller - the tipping failure again. So the welded descent
+     now stops 2 mm ABOVE the crest (place_drop 0.016, was 0.010), the weld is
+     released there, and a new settle_waypoints phase lowers the last 16 mm with
+     the fingers still closed, so the object is held only by friction and can
+     slide into the slot. Opening the fingers first would drop it 16 mm;
+     releasing the weld later would make the chamfer useless.
+
+ 21. CLOSE POSITION COMPUTED AT A POINT (my bug, found by checking whether the
+     fingers could still hold the object once the weld is released). The finger is
+     a PLATE spanning 10 to 45 mm above the object's axis, so on a cylinder it
+     straddles the shoulder and the binding width is the widest point in that
+     span - at the BOTTOM of it, 0.0439 - not the width at the grasp height,
+     0.0374. Sizing from the grasp height gave close = 0.040, which drove the
+     finger's lower edge 9.9 mm INTO the object, and left the settle-phase grip at
+     0.98x of what it needed (the squeeze on a sloped surface pushes down as well
+     as in, adding to the weight). Corrected to close = 0.047 for the cylinders:
+     penetration 3 mm as intended, grip margin 1.27x. The box is flat-sided so it
+     is the same width at every height and stays at 0.048.
+     This is the ORIGINAL point-model error in a smaller place. Worth remembering
+     that it survived a 31-check suite because the check itself used the same
+     point assumption.
+
+Section B, ported from A and then re-solved
+ 22. B HAD FAULTS 5, 6, 21 AND THE DEAD REMAP TOO, and one conflict of its own.
+     Ported straight across: the ramped gripper command, the grasp offset off the
+     object's axis, close 0.047/0.048, and the weld released before the object
+     reaches the floor with a settle phase after it. B's verify node was still
+     listening on /model_poses, which nothing has ever published, so it had the
+     ORIGINAL blind-verification bug that A had already moved past.
+
+     The grasp offset works in B for a reason worth keeping: it is expressed in the
+     OBJECT's frame, so it ROTATES WITH the object. At theta=0 it is +z, lifting the
+     palm off the top of the lying object; at theta=-90 it is -axis, holding the palm
+     clear of the side of the standing one. In both cases the palm ends up 63 mm from
+     the axis of a 45 mm body. The finger plate's span relative to the object's axis
+     is likewise invariant (10 to 45 mm), which is why ONE close value covers the
+     whole cycle instead of needing two.
+
+     THE CONFLICT: the offset broke the flip. It pushes both hands to the same side,
+     which costs reach and drives the far arm across the body, and standing the object
+     fully upright already puts both grasp points on one vertical line. Sweeping
+     reach x height x grip separation x offset found NO station that worked: every
+     one reachable to 90 deg left under 5 mm between the arms, and every one with real
+     arm-arm clearance could not reach the last 30 deg. Arm-arm clearance falls off
+     steadily past 35 deg and reach runs out around 55 to 60.
+
+     THE RESOLUTION: the last 30 degrees do not need two hands. The lower hand has to
+     come out from underneath before the object can be set down anyway, so it now
+     releases at FLIP_HANDOVER = 60 deg and the WELDED hand finishes the rotation and
+     the placement alone (finish_flip_waypoints). Both arms still perform two thirds
+     of the reorientation together, which is the collaboration the section exists to
+     show, and it is how a person does it. Result: the station re-opened to 296 viable
+     combinations and the chosen one clears by 38.8 mm where the old one cleared by
+     13.8, with arm-arm now +97 to +125 mm.
+     New station: reach 0.30 (was 0.29), flip_z 0.24 (was 0.30), handover 60 deg.
+
+ 22b. TWO SWEEP BUGS OF MY OWN, both of which reported "no viable station" when
+     viable stations existed. Worth knowing because the pattern will recur:
+       - ``grip_dz=GRIP_DZ`` as a DEFAULT ARGUMENT is bound when the function is
+         defined, so reassigning the module constant in a sweep changed nothing and
+         every trial silently used the same value. Now resolved at call time.
+       - ``full_cycle`` did not pass ``flip_z`` down to its phases, so it always
+         evaluated the module default. A sweep over flip_z therefore measured one
+         height 130 times. Now threaded through explicitly.
+     A sweep that reports "nothing works" should be distrusted before the design is.
+
+Localisation - the long thread
+ 13. Odometry heading drifts ~29 deg over one run (~530 deg of turning, wheels
+     slip). Every target is a world azimuth, so this misaimed everything.
+     FIX: flat back wall + line fit -> absolute heading. Exact on clean scans,
+     0.23 deg at 5 mm range noise. The LiDAR at z=0.46 sees ONLY the walls
+     (objects are <= 0.09 m tall), which is what makes this clean.
+
+ 14. Heading alone was not enough. Slipping wheels also TRANSLATE the base, and
+     nothing corrected x/y - the code aimed at "0.30 m straight ahead" while
+     standing somewhere else. A single wall cannot see this: sliding along a wall
+     changes nothing about how it looks.
+     FIX: second perpendicular wall (L-corner) -> full (x, y, heading).
+
+ 15. My first corner fit searched for the BEND, sweeping split indices. Worked
+     on synthetic scans, failed 9 times out of 10 in simulation ("could not
+     separate two perpendicular walls") because a real scan is not two tidy
+     segments - the mast occludes part of it and returns drop out.
+     FIX: use the heading PRIOR to assign points to walls (odometry is wrong by
+     tens of degrees but never by ninety), then two refinement passes
+     reassigning by distance to the fitted lines. 52/52 full fixes; 2.7 mm and
+     0.32 deg at 5 mm noise.
+
+ 16. I had the sector look directions 180 deg out - points on a wall are seen in
+     the direction TOWARD it, not along its inward normal.
+
+ 17. STALE POSE REUSE (my bug, worse than doing nothing). The guard read
+     "if pose_fix is None", which is never true again after one success. A failed
+     fix silently reused a pose measured 60 deg earlier: the can was aimed at
+     (+0.152,-0.271) and the box BEHIND the robot, both failing IK. A failed fix
+     now DISCARDS the pose.
+
+ 18. PARTIAL POSE CRASH (my bug). pose_from_scan returned (x, None, heading) when
+     only one wall was found, and relocalise did arithmetic on the None -
+     TypeError before the robot touched anything. The partial path is deleted
+     entirely: a pose is complete or absent, never a tuple holding None.
+     aim_target() now RAISES on a malformed fix rather than misbehaving.
+
+ 19. face() WAS OPEN-LOOP - the one that took 10 tries. It measured the
+     correction once, then turned. That cannot work: the wall fit needs a prior
+     good to ~50 deg, so BEFORE the turn the prior is wrong by the whole turn
+     angle and the fix is rejected ("wall A normal 90 deg is 140 deg from the
+     prior"), leaving a stale bias. It then servoed to a stale target and
+     stopped 14-20 deg short. The fix afterwards revealed the error and nothing
+     acted on it. That rotated the grasp line, so ONE hand met the object and the
+     other closed on air - the blue/green gripper misalignment.
+     FIX: face() now ITERATES. Turn on the best bias, measure with a valid prior
+     (current estimate, never the target), turn again by the residual. Each turn
+     is smaller so each prior is better. Logs "pass N, measured X, residual Y".
+
+ 20. recentre() drives the base back to the origin. This is why you see the base
+     TRANSLATE in a section whose premise was rotation-only - it is mine, not
+     slip. It exists because arm-aim correction alone absorbs only +/-20 mm of
+     drift before the corrected target exceeds the 0.32 m reach. Measured.
+
+
+KEY NUMBERS AND INVARIANTS
+--------------------------
+  Arm        6 DOF, spherical wrist. L1=L2=0.160, LG=0.070, reach limit 0.320
+             (wrist centre). J5 wrist pitch +/-140 deg - the flip needs 128.
+  Base       radius 0.1775, deck 0.140, shoulders (0.080, +/-0.120, 0.240)
+  Gripper    palm plate 0.022 x 0.140 x 0.040; its WIDE axis is the finger-travel
+             axis, i.e. ACROSS the object, not along it (I got this wrong once
+             and misdiagnosed a whole round). Fingers 0.055 long, span x
+             0.030-0.085 from the wrist, effort 3 N, open 0.065.
+  Objects    all 0.090 wide, lying centre 0.045: bottle 0.240, can 0.200,
+             box 0.090x0.090x0.220. Grasp 0.025 ABOVE centre.
+             close 0.047 (cylinders) / 0.048 (box) - derived from the widest
+             point the finger PLATE reaches, not the width at the grasp height.
+  Section A  reach 0.30, lift_z 0.34, pedestal top 0.170, place_z 0.215,
+             slots 130/180/230, place_drop 0.016, heading_tol 0.004,
+             rotate_speed 0.30, position_tol 0.010
+  Barriers   ramp 35 deg, mu 0.30, foot r=0.056, crest r=0.0765 z=0.1843,
+             plate 0.025 x 0.300 x 0.006, two per slot
+  Section B  flip station reach 0.30, height 0.24, grip 0.36*length, FLIP_DIR=-1
+             so the WELDED (left) hand ends on TOP. FLIP_HANDOVER 60 deg: both
+             hands to 60, then the lower hand withdraws and the welded hand alone
+             finishes to 90 and places. grip_dz 0.025, close 0.047/0.048,
+             place_drop 0.010. Worst clearance +38.8 mm.
+  Section C  pick radius 0.28 (only radius where both the flip and the sideways
+             upright grasp are reachable), pedestal top 0.10 (placing upright
+             needs the height plus nearly the whole object plus descent room).
+  Walls      A at x=-0.46 (0.90 wide), B at y=-0.46 (0.56 long), both 0.60 tall.
+             Range band 0.15-1.60. rms gate 0.03.
+
+  Hard constraint from C, defines D: an object's axis must be within +/-35 deg of
+  tangential to be gripped two-handed. That angle is INVARIANT under base
+  rotation - only sideways base motion changes it.
+
+
+OPEN ISSUES (nothing here is solved)
+------------------------------------
+  1. GROUND TRUTH - a second path added, NOT yet confirmed in Gazebo. The world
+     stream (/world/pick_place/pose/info) delivered zero messages with a
+     well-formed bridge spec and the SceneBroadcaster system loaded, and the cause
+     was not findable by inspection, so guessing at it again was not worth
+     another run. Instead each object model now carries a PosePublisher system
+     publishing /model/<name>/pose at 20 Hz, bridged as PoseStamped. That path
+     does not touch the world stream, publishes unconditionally rather than only
+     when subscribed, and needs no entity-name matching because there is one
+     topic per object. verify_node reads BOTH, prefers the per-object one, prints
+     "[via <source>]" per object, and after 12 s logs an explicit error if
+     neither is arriving. So the next run diagnoses the bridge as a side effect.
+     Note static_publisher MUST stay false in the plugin - "publish only on
+     change" is the same trap as dynamic_pose/info, a resting object never
+     appears. STILL UNPROVEN: this is reasoning, not evidence.
+  2. Whether the gripper jerk is actually gone - needs your eyes, not the log.
+  3. Whether face() converges in its 4 passes. Read the "residual" line.
+  4. recentre() adds base translation. Say if you want it removed; the cost is
+     drift returning.
+  5. D and E unrevised.
+  6. The settle phase relies on the object slipping within the fingers if it
+     meets a chamfer. Margin is 1.27x on the grip, computed not measured. If the
+     object instead slips DOWN out of the grip it falls at most 16 mm into a
+     chamfered cradle, which is why the settle distance is kept small - the
+     worst case is bounded rather than prevented.
+  7. Section C's perception is verified against a geometric camera model, not
+     against rendered images. HSV thresholds and shading are untested.
+
+
+PROCESS NOTES THAT ACTUALLY MATTERED
+------------------------------------
+  - Point models lie. Validating grasp POINTS while the hand is a 140 mm body
+    with 55 mm fingers is what let 54 checks pass on a broken section.
+  - Geometry tests are not enough. Two failures (17, 18) were control-flow bugs
+    in the ROS node, invisible to geometry tests. Pure decision functions
+    (aim_target) that can be tested directly are the answer.
+  - The user's physical observations were right every time and faster than my
+    analysis: "one gripper floats" -> rotated grasp line; "it lifts when the
+    gripper closes" -> palm inside the object; "the barriers protrude" ->
+    exactly that. Take them literally and check the arithmetic they imply.
+  - I was wrong again this session, and loudly: I claimed two of B's three objects
+    were unreachable, having evaluated the cycle at each object's WORLD azimuth. B
+    rotates the base to face each object first and then works at (reach, 0) in its
+    OWN frame, which the task node says plainly. The test was right and I was not.
+    Read what the code does before concluding the code is broken.
+  - I was wrong twice before in ways worth remembering: claiming the palms overlapped
+    by 20-70 mm (wrong palm axis), and adding rails that caused a worse failure
+    than the one they fixed. Measure before asserting; prefer removing
+    complexity over guarding it.
+
+
+NEXT STEPS, in order
+--------------------
+  1. Re-run A. Three things to read out of the log, in order of value:
+       a) "[via /model/<name>/pose]" or "[via world pose/info]" in the
+          verification block - this says whether ground truth finally works, and
+          which path. If instead you see the 12 s error line, run
+             ros2 topic list | grep -e model -e pose/info
+             ros2 topic echo /model/bottle/pose --once
+          and check the Gazebo console for a PosePublisher plugin load failure.
+       b) the per-pass "residual" line from face() - confirms the heading loop
+          converges inside its 4 passes.
+       c) whether the base still lifts at gripper close, or at release. Release
+          lifting should now be gone (the object is a free body before it can
+          touch a barrier); close lifting is the ramped-command question.
+  2. Re-run B. It changed a lot: new flip station (reach 0.30, height 0.24), the
+     flip is now 8 steps not 7, and the log will show "COLLABORATIVE FLIP - both
+     hands rotate it 60 deg together" followed by "welded hand alone completes the
+     rotation". Watch that the object does not sag when the lower hand lets go at
+     60 deg, and read the "[via ...]" tag in the verification block. Then C.
+  3. Then D and E. Both still carry the OLD object set, grasp geometry and travel
+     pose, so they will fail the same ways A did - the ports needed are faults
+     1-8, 12, 21 and the close/grip_dz/place_drop numbers. D also has two faults
+     of its own from its first run: the board was rejected at exactly the 0.70 m
+     width boundary, and the robot never actually faced the shelf.
+================================================================================
