@@ -1,0 +1,216 @@
+{
+ "motors": {
+  "yaw": "STS3250-12V",
+  "shoulder": "STS3250-12V",
+  "elbow": "STS3215-12V",
+  "gripper": "STS3215-12V"
+ },
+ "loop_history": [
+  [
+   {
+    "yaw": "XL430-W250",
+    "shoulder": "XL430-W250",
+    "elbow": "XL430-W250",
+    "gripper": "STS3215-12V"
+   },
+   1.482,
+   0.797,
+   0.348
+  ],
+  [
+   {
+    "yaw": "STS3250-12V",
+    "shoulder": "STS3250-12V",
+    "elbow": "STS3215-12V",
+    "gripper": "STS3215-12V"
+   },
+   1.482,
+   0.795,
+   0.348
+  ]
+ ],
+ "arm_kg": 0.402,
+ "nominal": {
+  "n": 12,
+  "ok": 12,
+  "tau_yaw": 1.4821,
+  "tau_sh": 0.7948,
+  "tau_el": 0.3485,
+  "min_margin": 0.0435,
+  "fails": {},
+  "frac": 1.0
+ },
+ "budget": {
+  "rated": 5.0,
+  "planned_80pct": 4.0,
+  "arms": 0.804,
+  "equipment": 0.9,
+  "object_at_capacity": 0.5,
+  "total_at_capacity": 2.204
+ },
+ "capacity": {
+  "baseline (equipment 0.9 kg at x=-5 cm)": [
+   0.5,
+   "yaw motor (squeeze)"
+  ],
+  "equipment moved to rear edge (x=-11 cm)": [
+   0.5,
+   "yaw motor (squeeze)"
+  ],
+  "+0.5 kg counterweight at rear": [
+   0.5,
+   "yaw motor (squeeze)"
+  ],
+  "+1.0 kg counterweight at rear": [
+   0.5,
+   "yaw motor (squeeze)"
+  ],
+  "friction mu=0.3": [
+   0.25,
+   "yaw motor (squeeze)"
+  ],
+  "friction mu=0.8": [
+   0.75,
+   "shoulder motor"
+  ]
+ },
+ "max_braking_ms2": {
+  "0.5": 6.23
+ },
+ "margin_vs_mass": [
+  [
+   0.0,
+   6.62
+  ],
+  [
+   0.1,
+   6.24
+  ],
+  [
+   0.2,
+   5.87
+  ],
+  [
+   0.3,
+   5.52
+  ],
+  [
+   0.4,
+   5.19
+  ],
+  [
+   0.5,
+   4.88
+  ],
+  [
+   0.6,
+   4.57
+  ],
+  [
+   0.7,
+   4.28
+  ],
+  [
+   0.8,
+   4.0
+  ],
+  [
+   0.9,
+   3.74
+  ],
+  [
+   1.0,
+   3.48
+  ],
+  [
+   1.1,
+   3.23
+  ],
+  [
+   1.2,
+   2.99
+  ],
+  [
+   1.3,
+   2.77
+  ],
+  [
+   1.4,
+   2.54
+  ],
+  [
+   1.5,
+   2.33
+  ],
+  [
+   1.6,
+   2.13
+  ],
+  [
+   1.7,
+   1.93
+  ],
+  [
+   1.8,
+   1.74
+  ],
+  [
+   1.9,
+   1.55
+  ],
+  [
+   2.0,
+   1.38
+  ]
+ ],
+ "placement": {
+  "joints": {
+   "motors": {
+    "yaw": "STS3250-12V",
+    "shoulder": "STS3250-12V",
+    "elbow": "STS3215-12V",
+    "gripper": "STS3215-12V"
+   },
+   "arm_kg": 0.402,
+   "tau_sh": 0.795,
+   "tau_el": 0.348,
+   "margin_cm": 4.35,
+   "capacity": [
+    0.5,
+    "yaw motor (squeeze)"
+   ]
+  },
+  "belt": {
+   "motors": {
+    "yaw": "STS3250-12V",
+    "shoulder": "STS3250-12V",
+    "elbow": "STS3215-12V",
+    "gripper": "STS3215-12V"
+   },
+   "arm_kg": 0.462,
+   "tau_sh": 0.765,
+   "tau_el": 0.348,
+   "margin_cm": 4.35,
+   "capacity": [
+    0.5,
+    "yaw motor (squeeze)"
+   ]
+  },
+  "linkage": {
+   "motors": {
+    "yaw": "STS3250-12V",
+    "shoulder": "STS3250-12V",
+    "elbow": "STS3215-12V",
+    "gripper": "STS3215-12V"
+   },
+   "arm_kg": 0.458,
+   "tau_sh": 0.763,
+   "tau_el": 0.348,
+   "margin_cm": 4.36,
+   "capacity": [
+    0.5,
+    "yaw motor (squeeze)"
+   ]
+  }
+ }
+}

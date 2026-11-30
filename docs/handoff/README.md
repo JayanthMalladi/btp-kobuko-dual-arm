@@ -77,3 +77,10 @@ and which are backed by a reviewed video. Do not repeat a number from any older 
   `memory:` (coordinator memory note).
 - "(inferred)" = my reasoning, not stated in a source. "(unverified, from memory notes)" = only in memory notes.
 - Times: IST = UTC+5:30. The coordinator log uses IST unless it says UTC. Memory notes mix both.
+
+## Update 2026-12-01: new roles and unified workspace
+
+From 2026-12-01 **Codex is the coordinating agent** (replacing Claude) and **Hermes remains the worker agent**.
+The unified PC workspace, setup script and role rules are in `workspace/` at the repo root: start with
+`workspace/README.md`. The guide's latest revisions go in `workspace/REVISIONS.md` and override older plans here.
+Copies of the old cloud project notes cited as `project-files: btp/...` in these docs are in `docs/project-files/`.

@@ -1,0 +1,91 @@
+{
+ "tip_capacity": {
+  "baseline": [
+   1.65,
+   {
+    "reach": 3
+   }
+  ],
+  "equipment at rear edge": [
+   1.95,
+   {
+    "reach": 3
+   }
+  ],
+  "+0.5 kg counterweight": [
+   2.2,
+   {
+    "reach": 2
+   }
+  ],
+  "no equipment on base": [
+   0.9,
+   {
+    "reach": 2
+   }
+  ]
+ },
+ "wrist_at_shoulder": {
+  "tau_sh": 0.666,
+  "tau_el": 0.281,
+  "motors": {
+   "yaw": "STS3250-12V",
+   "shoulder": "STS3250-12V",
+   "elbow": "STS3215-12V",
+   "gripper": "STS3215-12V"
+  },
+  "note": "wrist motor mass moved from tip to shoulder; transmission mass not added"
+ },
+ "sized_for": {
+  "0.25": {
+   "motors": {
+    "yaw": "STS3215-12V",
+    "shoulder": "STS3215-12V",
+    "elbow": "STS3215-12V",
+    "gripper": "STS3215-12V"
+   },
+   "arm_kg": 0.363,
+   "tau_yaw": 0.74,
+   "tau_sh": 0.56,
+   "margin_cm": 5.39
+  },
+  "0.5": {
+   "motors": {
+    "yaw": "STS3250-12V",
+    "shoulder": "STS3250-12V",
+    "elbow": "STS3215-12V",
+    "gripper": "STS3215-12V"
+   },
+   "arm_kg": 0.402,
+   "tau_yaw": 1.48,
+   "tau_sh": 0.79,
+   "margin_cm": 4.35
+  },
+  "0.75": {
+   "motors": {
+    "yaw": "STS3250+2:1belt",
+    "shoulder": "STS3250-12V",
+    "elbow": "STS3215-12V",
+    "gripper": "STS3215-12V"
+   },
+   "arm_kg": 0.432,
+   "tau_yaw": 2.22,
+   "tau_sh": 1.03,
+   "margin_cm": 3.47
+  },
+  "1.0": {
+   "motors": null,
+   "arm_kg": null,
+   "tau_yaw": 2.96,
+   "tau_sh": 1.26,
+   "margin_cm": 2.74
+  },
+  "1.25": {
+   "motors": null,
+   "arm_kg": null,
+   "tau_yaw": 3.71,
+   "tau_sh": 1.49,
+   "margin_cm": 2.04
+  }
+ }
+}

@@ -1,0 +1,268 @@
+{
+ "4 DOF: 3 joints + gripper (top pinch)": {
+  "v": "pinch-4",
+  "L1": 0.24,
+  "L2": 0.14,
+  "xs": 0.06,
+  "ys": 0.06,
+  "gap": 0.08,
+  "widths": [
+   0.14,
+   0.2,
+   0.26,
+   0.32
+  ],
+  "motors": {
+   "yaw": "STS3215-12V",
+   "shoulder": "STS3250-12V",
+   "elbow": "STS3215-12V",
+   "gripper": "STS3215-12V"
+  },
+  "arm_kg": 0.418,
+  "objects_ok": 1.0,
+  "curve": [
+   {
+    "pos_err_cm": 0.0,
+    "yaw_err_deg": 0,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 1.0,
+    "yaw_err_deg": 2,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 2.0,
+    "yaw_err_deg": 5,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 3.0,
+    "yaw_err_deg": 8,
+    "success": 0.959,
+    "fails": {
+     "gripper tilt": 41
+    }
+   },
+   {
+    "pos_err_cm": 5.0,
+    "yaw_err_deg": 12,
+    "success": 0.531,
+    "fails": {
+     "gripper tilt": 411,
+     "gripper yaw": 58
+    }
+   },
+   {
+    "pos_err_cm": 8.0,
+    "yaw_err_deg": 20,
+    "success": 0.216,
+    "fails": {
+     "gripper tilt": 610,
+     "gripper yaw": 174
+    }
+   }
+  ]
+ },
+ "4 DOF: 3 joints + pad (gripper unused)": {
+  "v": "squeeze-4",
+  "L1": 0.12,
+  "L2": 0.14,
+  "xs": 0.1,
+  "ys": 0.06,
+  "gap": 0.02,
+  "widths": [
+   0.06,
+   0.1,
+   0.14,
+   0.18
+  ],
+  "motors": {
+   "yaw": "STS3250-12V",
+   "shoulder": "STS3250-12V",
+   "elbow": "STS3215-12V",
+   "gripper": "STS3215-12V"
+  },
+  "arm_kg": 0.332,
+  "objects_ok": 1.0,
+  "curve": [
+   {
+    "pos_err_cm": 0.0,
+    "yaw_err_deg": 0,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 1.0,
+    "yaw_err_deg": 2,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 2.0,
+    "yaw_err_deg": 5,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 3.0,
+    "yaw_err_deg": 8,
+    "success": 0.925,
+    "fails": {
+     "yaw torque": 75
+    }
+   },
+   {
+    "pos_err_cm": 5.0,
+    "yaw_err_deg": 12,
+    "success": 0.648,
+    "fails": {
+     "yaw torque": 287,
+     "alignment": 65
+    }
+   },
+   {
+    "pos_err_cm": 8.0,
+    "yaw_err_deg": 20,
+    "success": 0.345,
+    "fails": {
+     "yaw torque": 364,
+     "alignment": 240,
+     "reach": 51
+    }
+   }
+  ]
+ },
+ "4 DOF: 3 joints + wrist roll + pad (recommended)": {
+  "v": "squeeze-5r",
+  "L1": 0.12,
+  "L2": 0.14,
+  "xs": 0.1,
+  "ys": 0.06,
+  "gap": 0.02,
+  "widths": [
+   0.06,
+   0.1,
+   0.14,
+   0.18
+  ],
+  "motors": {
+   "yaw": "STS3250-12V",
+   "shoulder": "STS3250-12V",
+   "elbow": "STS3215-12V",
+   "gripper": "STS3215-12V"
+  },
+  "arm_kg": 0.402,
+  "objects_ok": 1.0,
+  "curve": [
+   {
+    "pos_err_cm": 0.0,
+    "yaw_err_deg": 0,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 1.0,
+    "yaw_err_deg": 2,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 2.0,
+    "yaw_err_deg": 5,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 3.0,
+    "yaw_err_deg": 8,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 5.0,
+    "yaw_err_deg": 12,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 8.0,
+    "yaw_err_deg": 20,
+    "success": 0.914,
+    "fails": {
+     "reach": 77,
+     "alignment": 9
+    }
+   }
+  ]
+ },
+ "5 DOF: 3 joints + wrist roll + gripper": {
+  "v": "pinch-5r",
+  "L1": 0.22,
+  "L2": 0.18,
+  "xs": 0.1,
+  "ys": 0.08,
+  "gap": 0.08,
+  "widths": [
+   0.14,
+   0.2,
+   0.26,
+   0.32
+  ],
+  "motors": {
+   "yaw": "STS3215-12V",
+   "shoulder": "STS3250-12V",
+   "elbow": "STS3215-12V",
+   "gripper": "STS3215-12V"
+  },
+  "arm_kg": 0.494,
+  "objects_ok": 1.0,
+  "curve": [
+   {
+    "pos_err_cm": 0.0,
+    "yaw_err_deg": 0,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 1.0,
+    "yaw_err_deg": 2,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 2.0,
+    "yaw_err_deg": 5,
+    "success": 1.0,
+    "fails": {}
+   },
+   {
+    "pos_err_cm": 3.0,
+    "yaw_err_deg": 8,
+    "success": 0.991,
+    "fails": {
+     "gripper tilt": 9
+    }
+   },
+   {
+    "pos_err_cm": 5.0,
+    "yaw_err_deg": 12,
+    "success": 0.627,
+    "fails": {
+     "gripper tilt": 373
+    }
+   },
+   {
+    "pos_err_cm": 8.0,
+    "yaw_err_deg": 20,
+    "success": 0.347,
+    "fails": {
+     "gripper tilt": 653
+    }
+   }
+  ]
+ }
+}
