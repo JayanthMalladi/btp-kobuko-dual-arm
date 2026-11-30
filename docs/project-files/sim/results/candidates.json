@@ -1,0 +1,110 @@
+[
+ {
+  "name": "squeeze-A",
+  "p": {
+   "strategy": "squeeze",
+   "ee": "pad",
+   "widths": [
+    0.06,
+    0.1,
+    0.14,
+    0.18
+   ],
+   "L1": 0.1,
+   "L2": 0.16,
+   "xs": 0.1,
+   "ys": 0.06
+  },
+  "motors": {
+   "yaw": "STS3250-12V",
+   "shoulder": "STS3215-12V",
+   "elbow": "STS3215-12V",
+   "gripper": "STS3215-12V"
+  },
+  "w": 0.1,
+  "h": 0.1,
+  "gap": 0.02,
+  "arm_kg": 0.3125
+ },
+ {
+  "name": "squeeze-B",
+  "p": {
+   "strategy": "squeeze",
+   "ee": "pad",
+   "widths": [
+    0.06,
+    0.1,
+    0.14,
+    0.18
+   ],
+   "L1": 0.14,
+   "L2": 0.12,
+   "xs": 0.1,
+   "ys": 0.06
+  },
+  "motors": {
+   "yaw": "STS3250-12V",
+   "shoulder": "STS3250-12V",
+   "elbow": "STS3215-12V",
+   "gripper": "STS3215-12V"
+  },
+  "w": 0.1,
+  "h": 0.1,
+  "gap": 0.02,
+  "arm_kg": 0.33199999999999996
+ },
+ {
+  "name": "pinch-A",
+  "p": {
+   "strategy": "pinch",
+   "ee": "gripper",
+   "widths": [
+    0.14,
+    0.2,
+    0.26,
+    0.32
+   ],
+   "L1": 0.18,
+   "L2": 0.08,
+   "xs": 0.06,
+   "ys": 0.08
+  },
+  "motors": {
+   "yaw": "STS3215-12V",
+   "shoulder": "STS3250-12V",
+   "elbow": "STS3215-12V",
+   "gripper": "STS3215-12V"
+  },
+  "w": 0.2,
+  "h": 0.1,
+  "gap": 0.02,
+  "arm_kg": 0.3825
+ },
+ {
+  "name": "pinch-B",
+  "p": {
+   "strategy": "pinch",
+   "ee": "gripper",
+   "widths": [
+    0.14,
+    0.2,
+    0.26,
+    0.32
+   ],
+   "L1": 0.2,
+   "L2": 0.08,
+   "xs": 0.06,
+   "ys": 0.1
+  },
+  "motors": {
+   "yaw": "STS3215-12V",
+   "shoulder": "STS3250-12V",
+   "elbow": "STS3215-12V",
+   "gripper": "STS3215-12V"
+  },
+  "w": 0.2,
+  "h": 0.1,
+  "gap": 0.03,
+  "arm_kg": 0.3885
+ }
+]
