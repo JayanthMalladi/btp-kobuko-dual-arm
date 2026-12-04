@@ -43,3 +43,8 @@ Hermes's original file is kept as BTP_deck_2026-12-05.hermes_original.html. Only
 - Footer sources corrected to the references in the brief (Hertz Eq. 2.10, gear Sec. 3.6, Table 3.2); section numbers that could not be checked against the final report were removed rather than guessed, and "EXP-5" (no such experiment) replaced.
 - RQ5 "Proposal: ABS 2x16 mm..." was red; red is reserved for limits/ruled-out, so it is now navy.
 - Screenshots of the working deck: shots_final/s01-s15.png (Playwright, 1920x1080, keyboard navigation). Every number on the slides was checked against DECK_CONTENT_2026-12-05.md (only extra numbers: the 3.6 / 3.2 section and table refs).
+
+## Review fixes (5 Dec, about 00:25 IST)
+Backup before these fixes: BTP_deck_2026-12-05.before_review_fixes.html.
+- By Hermes (claude-fable-5-2, PROMPT_fix1.md): slide 7 now leads with the gear options chart (assets/figs/p_gear.png, "Calculation"), with the two gear animations smaller beside it; slide 8 shows two runs side by side, each labelled with its own cap — 4.5 N·m (run mgA_v2, numbers.json effort_cap 4.5, HOLD) and 12 N·m controller check (run A0, numbers.json effort_cap 12, HOLD; video assets/video/gazebo_shoulder_A0_12Nm.mp4, replacing the 4.5 N·m still).
+- By Claude Code: V03 animation removed from slide 2; "deg" replaced by "°" everywhere; V02 on slide 9 has a cone poster frame (assets/figs/poster_V02_spm_wrist.png, frame at 8.5 s) and starts at 4.5 s (data-start) so the cone is visible from the start; backup B5 bullets start under the heading; the A0 video crop was deepened so no banner strip shows.

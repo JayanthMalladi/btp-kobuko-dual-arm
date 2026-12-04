@@ -201,12 +201,6 @@ mi { text-transform: math-auto !important; }
         </div>
         <div class="media-label">Gazebo, DART physics</div>
       </div>
-      <div class="media-item" style="flex:1;">
-        <div class="media-box" style="background:#f6f3ec;">
-          <video src="assets/video/anim_V03_elbow_swivel.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:contain;"></video>
-        </div>
-        <div class="media-label">Illustration of calculation</div>
-      </div>
     </div>
     <div class="foot">
       <span class="source">Source: report Ch. 1–4</span>
@@ -283,7 +277,7 @@ mi { text-transform: math-auto !important; }
       </div>
     </div>
     <div class="data">
-      Cap turned +415 to +419 deg, bottle tilt &#8804; 0.69 deg. 6 N hand: 0.185 N&#8901;m in Gazebo vs 0.2 N&#8901;m a real cap needs. Drawer: 113.7 of 117 mm.
+      Cap turned +415 to +419&#176;, bottle tilt &#8804; 0.69&#176;. 6 N hand: 0.185 N&#8901;m in Gazebo vs 0.2 N&#8901;m a real cap needs. Drawer: 113.7 of 117 mm.
     </div>
     <div class="foot">
       <span class="source">Source: EXP-H, EXP-I; report Eq. 2.2</span>
@@ -378,14 +372,18 @@ mi { text-transform: math-auto !important; }
       <span class="eq-tag">Eq. 2.10 — Hertz contact</span>
     </div>
     <div class="media" style="flex:1;min-height:0;gap:20px;">
-      <div class="media-item" style="flex:1;">
-        <div class="media-box" style="background:#f6f3ec;">
-          <video src="assets/video/anim_V01b_gear_A_assemble.mp4" autoplay muted playsinline style="width:100%;height:100%;object-fit:contain;"></video>
+      <div class="media-item" style="flex:2;">
+        <div class="media-box">
+          <img src="assets/figs/p_gear.png" alt="Gear options chart">
+        </div>
+        <div class="media-label">Calculation</div>
+      </div>
+      <div class="media-item" style="flex:1;display:flex;flex-direction:column;gap:12px;">
+        <div class="media-box" style="flex:1;background:#f6f3ec;">
+          <video src="assets/video/anim_V01b_gear_A_assemble.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:contain;"></video>
         </div>
         <div class="media-label">Illustration of calculation</div>
-      </div>
-      <div class="media-item" style="flex:1;">
-        <div class="media-box" style="background:#f6f3ec;">
+        <div class="media-box" style="flex:1;background:#f6f3ec;">
           <video src="assets/video/anim_V01b_gear_C_weak_point.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:contain;"></video>
         </div>
         <div class="media-label">Illustration of calculation</div>
@@ -416,17 +414,19 @@ mi { text-transform: math-auto !important; }
             <video src="assets/video/gazebo_shoulder_4p5Nm.mp4" autoplay muted loop playsinline></video>
           </div>
         </div>
-        <div class="media-label">Gazebo, DART physics</div>
+        <div class="media-label">Torque cap 4.5 N·m (PLA, ideal fit), 0.5 kg. Gazebo, DART physics</div>
       </div>
       <div class="media-item" style="flex:1;">
-        <div class="media-box">
-          <img src="assets/figs/shoulder45.png" alt="Shoulder 4.5 Nm hold">
+        <div class="media-box" style="background:#000;">
+          <div class="video-crop-wrap">
+            <video src="assets/video/gazebo_shoulder_A0_12Nm.mp4" autoplay muted loop playsinline style="top:-80px;height:calc(100% + 80px);"></video>
+          </div>
         </div>
-        <div class="media-label">Gazebo, DART physics</div>
+        <div class="media-label">Torque cap 12 N·m (controller check), 0.5 kg. Gazebo, DART physics</div>
       </div>
     </div>
     <div class="data">
-      Torque cap set to each gear option, 0.5 kg: 1.1 N&#8901;m sags 17 deg at the limit; 4.5 N&#8901;m holds with almost no margin; 13.5 N&#8901;m holds. A 12 N&#8901;m check first confirmed the controller holds.
+      Torque cap set to each gear option, 0.5 kg: 1.1 N&#8901;m sags 17&#176; at the limit; 4.5 N&#8901;m holds with almost no margin; 13.5 N&#8901;m holds. A 12 N&#8901;m check first confirmed the controller holds.
     </div>
     <div class="foot">
       <span class="source">Source: report Sec. 3.6, Table 3.2; Gazebo shoulder runs</span>
@@ -446,13 +446,13 @@ mi { text-transform: math-auto !important; }
     <div class="media" style="flex:1;min-height:0;">
       <div class="media-item" style="flex:1;">
         <div class="media-box" style="background:#f6f3ec;">
-          <video src="assets/video/anim_V02_spm_wrist.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:contain;"></video>
+          <video src="assets/video/anim_V02_spm_wrist.mp4" poster="assets/figs/poster_V02_spm_wrist.png" data-start="4.5" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:contain;"></video>
         </div>
         <div class="media-label">Illustration of calculation</div>
       </div>
     </div>
     <div class="data">
-      Suggested by our M.Tech mentor (Walia et al. 2025). Published SPM reaches about &#177;75 deg: cap grip inside the cone, 90 deg side grip outside. Hybrid (one serial pitch + SPM) reaches both and saves 270&#8211;290 g; cap tool aimed within 0.39 deg in Gazebo; side grip stalls in simulation. <strong>Energy saving is the motivation, not measured.</strong>
+      Suggested by our M.Tech mentor (Walia et al. 2025). Published SPM reaches about &#177;75&#176;: cap grip inside the cone, 90&#176; side grip outside. Hybrid (one serial pitch + SPM) reaches both and saves 270&#8211;290 g; cap tool aimed within 0.39&#176; in Gazebo; side grip stalls in simulation. <strong>Energy saving is the motivation, not measured.</strong>
     </div>
     <div class="foot">
       <span class="source">Source: report; Walia et al. 2025</span>
@@ -602,7 +602,7 @@ mi { text-transform: math-auto !important; }
       </div>
     </div>
     <div class="data">
-      Published SPM reaches about &#177;75 deg: cap grip inside the cone, 90 deg side grip outside. Hybrid serial + SPM reaches both.
+      Published SPM reaches about &#177;75&#176;: cap grip inside the cone, 90&#176; side grip outside. Hybrid serial + SPM reaches both.
     </div>
     <div class="foot">
       <span class="source">Source: report; Walia et al. 2025</span>
@@ -620,7 +620,7 @@ mi { text-transform: math-auto !important; }
   <div class="inner" style="display:flex;flex-direction:column;height:100%;">
     <div class="kicker">Backup B5</div>
     <h1>What independent checks caught</h1>
-    <div class="data" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;">
+    <div class="data" style="flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:16px;margin-top:32px;">
       <div>&#8226; Rejected passes that used applied forces in simulation.</div>
       <div>&#8226; Cap-angle formula error found and corrected.</div>
       <div>&#8226; Gear limit traced from the pins to the PLA lobe (Hertz contact, Eq. 2.10).</div>
@@ -662,7 +662,7 @@ mi { text-transform: math-auto !important; }
     current = idx;
     // Autoplay videos on the active slide
     var vids = slides[idx].querySelectorAll('video');
-    vids.forEach(function(v){ v.currentTime = 0; v.play().catch(function(){}); });
+    vids.forEach(function(v){ v.currentTime = parseFloat(v.dataset.start || 0); v.play().catch(function(){}); });
   }
 
   document.getElementById('btn-next').addEventListener('click', function(){ show(Math.min(current+1, total-1)); });
