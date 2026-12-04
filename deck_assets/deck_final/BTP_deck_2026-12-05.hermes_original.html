@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design study of a two-armed robot on a Kobuki base</title>
+<style>
+html, body { margin: 0; padding: 0; background: #1a1a1a; height: 100%; overflow: hidden; }
+*, *::before, *::after { box-sizing: border-box; }
+
+.slide {
+  width: 1920px; height: 1080px; overflow: hidden; position: relative;
+  background: #f6f3ec; color: #212121;
+  font-family: "Book Antiqua", "Palatino Linotype", Georgia, serif;
+  font-size: 18px; line-height: 1.45;
+  display: none;
+}
+.slide.active { display: block; }
+
+/* Title slide */
+.slide-title { padding: 72px 120px 64px 120px; }
+.slide-title .inst { text-align: center; font-size: 24px; color: #555555; }
+.slide-title .inst-rule { width: 320px; height: 0; border-bottom: 1px solid #212121; margin: 14px auto 0; }
+.slide-title .body-block { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding-top: 60px; }
+.slide-title h1 { margin: 0 0 44px 0; font-size: 62px; font-weight: 400; color: #1f4e79; line-height: 1.18; max-width: 1400px; }
+.slide-title .authors-rule { width: 380px; height: 0; border-bottom: 1px solid #9a948a; margin: 0 auto 36px; }
+.slide-title .authors { font-size: 28px; color: #212121; }
+.slide-title .guide { margin-top: 12px; font-size: 22px; color: #555555; }
+.slide-title .tagline { margin-top: 56px; font-size: 22px; color: #555555; font-style: italic; }
+.slide-title .foot { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid rgba(33,33,33,0.35); padding-top: 18px; margin-top: 56px; font-size: 18px; color: #555555; }
+
+/* Content slide */
+.slide-content { padding: 56px 120px 40px 120px; display: flex; flex-direction: column; height: 1080px; }
+.kicker { font-size: 20px; font-variant: small-caps; letter-spacing: 0.04em; color: #555555; margin-bottom: 10px; }
+h1 { margin: 0; font-size: 44px; font-weight: 400; color: #1f4e79; line-height: 1.18; }
+.lead { margin-top: 12px; font-size: 22px; color: #555555; }
+
+.eq-panel {
+  margin-top: 22px;
+  border: 1px solid rgba(33, 33, 33, 0.30);
+  padding: 18px 32px;
+  display: flex; align-items: center; gap: 32px;
+}
+math { font-size: 42px; }
+.eq-note { font-size: 20px; color: #555555; }
+.eq-tag { margin-left: auto; font-size: 18px; color: #555555; white-space: nowrap; }
+
+.media { flex: 1; margin-top: 20px; display: flex; gap: 28px; min-height: 0; }
+.media-cols-2 > * { flex: 1; }
+.media-cols-3 > * { flex: 1; }
+.media-cols-sidebyside { gap: 20px; }
+.media-item { display: flex; flex-direction: column; min-height: 0; }
+.media-box {
+  flex: 1; border: 1px solid rgba(33, 33, 33, 0.40); position: relative;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  overflow: hidden; background: #fff; min-height: 0;
+}
+.media-box img, .media-box video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.media-box .crop-top { margin-top: -60px; }
+.media-box .crop-top object-position: 0 -60px; }
+.video-crop-wrap { overflow: hidden; width: 100%; height: 100%; position: absolute; inset: 0; }
+.video-crop-wrap video { position: absolute; top: -60px; left: 0; width: 100%; height: calc(100% + 60px); object-fit: cover; }
+.media-label { margin-top: 10px; font-size: 18px; color: #555555; text-align: center; }
+
+.ph-tag { position: absolute; top: 16px; left: 20px; font-size: 18px; font-variant: small-caps; letter-spacing: 0.06em; color: #777777; }
+.ph-label { font-size: 20px; color: #555555; }
+
+.data { margin-top: 18px; font-size: 22px; line-height: 1.55; }
+.data .limit { color: #b2182b; }
+.data .num { font-variant-numeric: tabular-nums; }
+.data li { margin-top: 4px; }
+
+.foot {
+  display: flex; justify-content: space-between; align-items: baseline;
+  border-top: 1px solid rgba(33, 33, 33, 0.35);
+  padding-top: 12px; margin-top: 16px;
+  font-size: 18px; color: #555555;
+}
+.foot .source { font-variant-numeric: tabular-nums; }
+.foot .slide-num { font-variant-numeric: tabular-nums; }
+
+.logo {
+  width: 56px; height: 56px;
+  border: 1px solid rgba(33, 33, 33, 0.40);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: #777777;
+  position: absolute; right: 120px; top: 36px;
+}
+
+/* Table */
+.table-wrap { margin-top: 18px; flex: 1; min-height: 0; overflow: hidden; }
+table { width: 100%; border-collapse: collapse; font-size: 20px; }
+th { text-align: left; color: #1f4e79; border-bottom: 1px solid rgba(33,33,33,0.40); padding: 10px 12px; font-weight: 400; }
+td { padding: 10px 12px; border-bottom: 1px solid rgba(33,33,33,0.15); color: #212121; }
+tr:last-child td { border-bottom: none; }
+tr:nth-child(even) td { background: rgba(0,0,0,0.025); }
+
+/* Columns */
+.cols { flex: 1; margin-top: 20px; display: flex; gap: 56px; min-height: 0; }
+.col { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.col h2 { margin: 0 0 18px 0; font-size: 28px; font-weight: 400; border-bottom: 1px solid rgba(33,33,33,0.40); padding-bottom: 10px; }
+.col.ruled h2 { color: #b2182b; }
+.col.build h2 { color: #1f4e79; }
+.col ul { margin: 0; padding: 0; list-style: none; flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 28px; }
+.col li { font-size: 22px; line-height: 1.4; padding-left: 22px; position: relative; }
+.col li::before { content: "\00b7"; position: absolute; left: 0; color: #555555; }
+.col.ruled li::before { color: #b2182b; }
+
+/* Backups */
+.slide-backup .backup-badge {
+  position: absolute; top: 36px; left: 120px;
+  font-size: 18px; font-variant: small-caps; letter-spacing: 0.08em;
+  color: #777777; border: 1px solid rgba(33,33,33,0.30); padding: 4px 14px;
+}
+
+/* Thank-you */
+.slide-thanks .body-block { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.slide-thanks h1 { font-size: 80px; color: #1f4e79; }
+
+/* Nav */
+#nav {
+  position: fixed; bottom: 14px; right: 18px; z-index: 100;
+  display: flex; gap: 6px; opacity: 0.55; transition: opacity 0.2s;
+}
+#nav:hover { opacity: 1; }
+#nav button {
+  background: rgba(31,78,121,0.85); color: #f6f3ec; border: none;
+  padding: 8px 14px; font-size: 14px; font-family: inherit; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+#nav button:hover { background: #1f4e79; }
+#nav .dot { background: transparent; color: #555; cursor: default; padding: 8px 10px; }
+
+/* Global resets */
+* { letter-spacing: 0 !important; text-transform: none !important; font-variant-caps: normal !important; }
+math { font-family: "Cambria Math", math; }
+mi { text-transform: math-auto !important; }
+
+/* Wrapper scaling */
+#deck-wrap {
+  width: 100vw; height: 100vh; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: #1a1a1a;
+}
+#deck-canvas { transform-origin: top center; position: relative; }
+</style>
+</head>
+<body>
+<div id="deck-wrap">
+<div id="deck-canvas">
+
+<!-- ============================================================ -->
+<!-- SLIDE 1: Title and goal                                       -->
+<!-- ============================================================ -->
+<div class="slide slide-title active" data-slide="1">
+  <div class="logo">logo</div>
+  <div class="body-block">
+    <div class="inst">Indian Institute of Technology Patna</div>
+    <div class="inst-rule"></div>
+    <h1>Design study of a two-armed robot on a Kobuki base</h1>
+    <div class="authors-rule"></div>
+    <div class="authors">Sree Jayanth Malladi (2301ME48) &nbsp;&middot;&nbsp; Dev Vrath Tewatia (2301ME16)</div>
+    <div class="guide">Guide: Dr. Atul Thakur</div>
+    <div class="tagline">Two arms on a Kobuki: open a bottle cap and pull a drawer. 0.5 kg payload, base rated 5 kg, lab parts only.</div>
+  </div>
+  <div class="foot">
+    <span>B.Tech, Mechanical Engineering &mdash; final year project</span>
+    <span class="slide-num">5 December 2026</span>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 2: What we did                                          -->
+<!-- ============================================================ -->
+<div class="slide slide-content" data-slide="2">
+  <div class="logo">logo</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">Overview</div>
+    <h1>What we did</h1>
+    <div class="lead">25 experiments on six research questions. Pass rule fixed before each run; no applied forces or fake welds in simulation; every result checked a second way.</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Research question</th><th>Verdict</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>RQ1 — 6-DOF or 7-DOF?</td><td>Trade-off: 7-DOF for a general workspace</td></tr>
+          <tr><td>RQ2 — Can two arms do the tasks in physics?</td><td>Observed in simulation; design phase</td></tr>
+          <tr><td>RQ3 — Which actuators, and where?</td><td>Actuators over the base rating; moved to mast</td></tr>
+          <tr><td>RQ4 — Can the Kobuki carry the robot?</td><td>Tips at rest; wider deck or stationary base</td></tr>
+          <tr><td>RQ5 — Can a printed cycloidal gear drive the shoulder?</td><td>Proposed after a bench test</td></tr>
+          <tr><td>RQ6 — Can a spherical parallel wrist reduce mass?</td><td>Feasible on paper</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="media" style="margin-top:14px;">
+      <div class="media-item" style="flex:2;">
+        <div class="media-box">
+          <img src="assets/figs/tasks.png" alt="Robot at bottle cap and drawer">
+        </div>
+        <div class="media-label">Gazebo, DART physics</div>
+      </div>
+      <div class="media-item" style="flex:1;">
+        <div class="media-box" style="background:#f6f3ec;">
+          <video src="assets/video/anim_V03_elbow_swivel.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:contain;"></video>
+        </div>
+        <div class="media-label">Illustration of calculation</div>
+      </div>
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Ch. 1–4</span>
+      <span class="slide-num">2</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 3: RQ1 — 6-DOF or 7-DOF?                              -->
+<!-- ============================================================ -->
+<div class="slide slide-content" data-slide="3">
+  <div class="logo">logo</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">RQ1</div>
+    <h1>6-DOF or 7-DOF?</h1>
+    <div class="eq-panel">
+      <math display="block"><msub><mi>C</mi></msub><mo>=</mo><mfrac><msub><mi>N</mi><mi>feasible</mi></msub><msub><mi>N</mi><mi>tested</mi></msub></mfrac><mo>&#8290;</mo><mi>&#215;</mi><mo>&#8290;</mo><mn>100</mn><mi>&#37;</mi></math>
+      <span class="eq-tag">Eq. 2.1</span>
+    </div>
+    <div class="media" style="flex:1;min-height:0;">
+      <div class="media-item" style="flex:1;">
+        <div class="media-box">
+          <img src="assets/figs/p_coverage.png" alt="Workspace coverage 6-DOF vs 7-DOF">
+        </div>
+        <div class="media-label">Calculation</div>
+      </div>
+      <div class="media-item" style="flex:1;">
+        <div class="media-box" style="background:#f6f3ec;">
+          <video src="assets/video/anim_V03_elbow_swivel.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:contain;"></video>
+        </div>
+        <div class="media-label">Illustration of calculation</div>
+      </div>
+    </div>
+    <div class="data">
+      Cap task: 6-DOF 40.74% vs 7-DOF 35.80%. Drawer: 6-DOF covers 80.95% of the 7-DOF region. But 6-DOF links hit the robot's own base and mast by 42–52 mm; 0 of 54 geometries passed.<br>
+      <strong>Verdict:</strong> trade-off — 6-DOF only for a workspace laid out for it; 7-DOF for a general workspace.
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Eq. 2.1</span>
+      <span class="slide-num">3</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 4: RQ2 — The tasks in physics                           -->
+<!-- ============================================================ -->
+<div class="slide slide-content" data-slide="4">
+  <div class="logo">logo</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">RQ2</div>
+    <h1>The tasks in physics</h1>
+    <div class="eq-panel">
+      <math display="block"><msub><mi>&#964;</mi><mi>cap</mi></msub><mo>=</mo><mn>2</mn><mo>&#8290;</mo><mi>&#956;</mi><mo>&#8290;</mo><mi>F</mi><mo>&#8290;</mo><msub><mi>r</mi><mi>c</mi></msub></math>
+      <span class="eq-tag">Eq. 2.2</span>
+    </div>
+    <div class="media" style="flex:1;min-height:0;gap:20px;">
+      <div class="media-item" style="flex:1;">
+        <div class="media-box" style="background:#000;">
+          <div class="video-crop-wrap">
+            <video src="assets/video/gazebo_exph_cap.mp4" autoplay muted loop playsinline></video>
+          </div>
+        </div>
+        <div class="media-label">Gazebo, DART physics</div>
+      </div>
+      <div class="media-item" style="flex:1;">
+        <div class="media-box" style="background:#000;">
+          <div class="video-crop-wrap">
+            <video src="assets/video/gazebo_expi_drawer.mp4" autoplay muted loop playsinline></video>
+          </div>
+        </div>
+        <div class="media-label">Gazebo, DART physics</div>
+      </div>
+    </div>
+    <div class="data">
+      Cap turned +415 to +419 deg, bottle tilt &#8804; 0.69 deg. 6 N hand: 0.185 N&#8901;m in Gazebo vs 0.2 N&#8901;m a real cap needs. Drawer: 113.7 of 117 mm.
+    </div>
+    <div class="foot">
+      <span class="source">Source: EXP-H, EXP-I; report Eq. 2.2</span>
+      <span class="slide-num">4</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 5: RQ3 — Which actuators, and where?                   -->
+<!-- ============================================================ -->
+<div class="slide slide-content" data-slide="5">
+  <div class="logo">logo</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">RQ3</div>
+    <h1>Which actuators, and where?</h1>
+    <div class="eq-panel">
+      <math display="block"><msub><mi>&#964;</mi></msub><mo>=</mo><mi>g</mi><mo>&#8290;</mo><mi>&#931;</mi><msub><mi>m</mi><mi>i</mi></msub><mo>&#8290;</mo><msub><mi>x</mi><mi>i</mi></msub></math>
+      <span class="eq-tag">Eq. 2.4</span>
+    </div>
+    <div class="media" style="flex:1;min-height:0;gap:20px;">
+      <div class="media-item" style="flex:1;">
+        <div class="media-box">
+          <img src="assets/figs/p_mass.png" alt="Mass breakdown by joint">
+        </div>
+        <div class="media-label">Calculation</div>
+      </div>
+      <div class="media-item" style="flex:1;">
+        <div class="media-box" style="background:#f6f3ec;">
+          <div class="ph-tag">placeholder</div>
+          <div class="ph-label" style="margin-top:80px;">Lab motor photo</div>
+        </div>
+        <div class="media-label">&nbsp;</div>
+      </div>
+    </div>
+    <div class="data">
+      Lab motors unbranded; reverse image search identified NEMA 23 (Accu NEMA23-56-3-1.8). Shoulder needs 5.89 N&#8901;m with 15:1, so NEMA 23 at the shoulder; NEMA 17 at the other joints. Actuators 6.94 kg vs 5 kg rating; whole robot 13.31 kg. Motors moved to the mast with belts: 11.55 kg on board.
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Eq. 2.4, Sec. 3.4</span>
+      <span class="slide-num">5</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 6: RQ4 — Can the Kobuki carry it?                      -->
+<!-- ============================================================ -->
+<div class="slide slide-content" data-slide="6">
+  <div class="logo">logo</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">RQ4</div>
+    <h1>Can the Kobuki carry it?</h1>
+    <div class="eq-panel">
+      <math display="block"><msub><mi>s</mi></msub><mo>=</mo><msub><mi>x</mi><mi>e</mi></msub><mo>&#8290;</mo><mo>&#8722;</mo><mfrac><mrow><mi>&#931;</mi><msub><mi>m</mi><mi>i</mi></msub><msub><mi>x</mi><mi>i</mi></msub></mrow><mrow><mi>&#931;</mi><msub><mi>m</mi><mi>i</mi></msub></mrow></mfrac></math>
+      <span class="eq-tag">Eq. 2.11</span>
+    </div>
+    <div class="media" style="flex:1;min-height:0;gap:20px;">
+      <div class="media-item" style="flex:1;">
+        <div class="media-box">
+          <img src="assets/figs/p_com.png" alt="Centre of mass over base edge">
+        </div>
+        <div class="media-label">Calculation</div>
+      </div>
+      <div class="media-item" style="flex:1;">
+        <div class="media-box">
+          <img src="assets/figs/p_tip.png" alt="Tip margin worst poses">
+        </div>
+        <div class="media-label">Calculation</div>
+      </div>
+    </div>
+    <div class="data">
+      Worst tip margins over 152 poses: V0 &#8722;53, V1 &#8722;33, V2 &#8722;8, V3 &#8722;19 mm. Motors on mast: CoM 188.9 &#8594; 179.7 mm vs the 150 mm edge: tips even at rest. Wider deck works (+57.5 mm) but needs a base rated &#8805; 30 kg. <strong>Direction (with M.Tech mentor): stationary base.</strong>
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Eq. 2.11</span>
+      <span class="slide-num">6</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 7: RQ5 — The printed cycloidal gear                     -->
+<!-- ============================================================ -->
+<div class="slide slide-content" data-slide="7">
+  <div class="logo">logo</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">RQ5</div>
+    <h1>The printed cycloidal gear</h1>
+    <div class="eq-panel">
+      <math display="block"><msub><mi>p</mi><mi>max</mi></msub><mo>=</mo><msqrt><mfrac><mrow><mi>F</mi><mo>&#8290;</mo><msup><mi>E</mi><mo>&#8242;</mo></msup></mrow><mrow><mi>&#960;</mi><mo>&#8290;</mo><mi>L</mi><mo>&#8290;</mo><msup><mi>R</mi><mo>&#8242;</mo></msup></mrow></mfrac></msqrt></math>
+      <span class="eq-tag">Eq. 2.10 — Hertz contact</span>
+    </div>
+    <div class="media" style="flex:1;min-height:0;gap:20px;">
+      <div class="media-item" style="flex:1;">
+        <div class="media-box" style="background:#f6f3ec;">
+          <video src="assets/video/anim_V01b_gear_A_assemble.mp4" autoplay muted playsinline style="width:100%;height:100%;object-fit:contain;"></video>
+        </div>
+        <div class="media-label">Illustration of calculation</div>
+      </div>
+      <div class="media-item" style="flex:1;">
+        <div class="media-box" style="background:#f6f3ec;">
+          <video src="assets/video/anim_V01b_gear_C_weak_point.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:contain;"></video>
+        </div>
+        <div class="media-label">Illustration of calculation</div>
+      </div>
+    </div>
+    <div class="data">
+      Limit = PLA disc lobe against a steel ring pin (about 25 MPa allowable). PLA 2&times;8 mm: 4.52 N&#8901;m ideal, &asymp;1.1 N&#8901;m with print clearances, vs 7.7 N&#8901;m needed. ABS 2&times;16 mm: 13.52 / 3.16 N&#8901;m. <span class="limit">Proposal: ABS 2&times;16 mm, only after a physical bench test.</span>
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Sec. 3.2, Eq. 2.10</span>
+      <span class="slide-num">7</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 8: RQ5 — Shoulder hold in Gazebo                        -->
+<!-- ============================================================ -->
+<div class="slide slide-content" data-slide="8">
+  <div class="logo">logo</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">RQ5 — shoulder</div>
+    <h1>Shoulder hold in Gazebo</h1>
+    <div class="media" style="flex:1;min-height:0;gap:20px;">
+      <div class="media-item" style="flex:1;">
+        <div class="media-box" style="background:#000;">
+          <div class="video-crop-wrap">
+            <video src="assets/video/gazebo_shoulder_4p5Nm.mp4" autoplay muted loop playsinline></video>
+          </div>
+        </div>
+        <div class="media-label">Gazebo, DART physics</div>
+      </div>
+      <div class="media-item" style="flex:1;">
+        <div class="media-box">
+          <img src="assets/figs/shoulder45.png" alt="Shoulder 4.5 Nm hold">
+        </div>
+        <div class="media-label">Gazebo, DART physics</div>
+      </div>
+    </div>
+    <div class="data">
+      Torque cap set to each gear option, 0.5 kg: 1.1 N&#8901;m sags 17 deg at the limit; 4.5 N&#8901;m holds with almost no margin; 13.5 N&#8901;m holds. A 12 N&#8901;m check first confirmed the controller holds.
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Sec. 3.6, Table 3.2; EXP-5</span>
+      <span class="slide-num">8</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 9: RQ6 — Spherical parallel wrist                       -->
+<!-- ============================================================ -->
+<div class="slide slide-content" data-slide="9">
+  <div class="logo">logo</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">RQ6</div>
+    <h1>Spherical parallel wrist</h1>
+    <div class="media" style="flex:1;min-height:0;">
+      <div class="media-item" style="flex:1;">
+        <div class="media-box" style="background:#f6f3ec;">
+          <video src="assets/video/anim_V02_spm_wrist.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:contain;"></video>
+        </div>
+        <div class="media-label">Illustration of calculation</div>
+      </div>
+    </div>
+    <div class="data">
+      Suggested by our M.Tech mentor (Walia et al. 2025). Published SPM reaches about &#177;75 deg: cap grip inside the cone, 90 deg side grip outside. Hybrid (one serial pitch + SPM) reaches both and saves 270&#8211;290 g; cap tool aimed within 0.39 deg in Gazebo; side grip stalls in simulation. <strong>Energy saving is the motivation, not measured.</strong>
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Sec. 3.7; Walia et al. 2025</span>
+      <span class="slide-num">9</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 10: What's ruled out, what's next + Thank you           -->
+<!-- ============================================================ -->
+<div class="slide slide-content slide-thanks" data-slide="10">
+  <div class="logo">logo</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">Conclusions</div>
+    <h1>What's ruled out, what's next</h1>
+    <div class="cols">
+      <div class="col ruled">
+        <h2>Ruled out</h2>
+        <ul>
+          <li>NEMA 23 at every joint</li>
+          <li>Current 6-DOF layouts on this base</li>
+          <li>Counterweight fixes</li>
+          <li>PLA 2&times;8 mm shoulder gear</li>
+        </ul>
+      </div>
+      <div class="col build">
+        <h2>Worth building</h2>
+        <ul>
+          <li>7-DOF or a task-specific 6-DOF layout</li>
+          <li>Base-mounted belt actuation</li>
+          <li>ABS 2&times;16 mm gear after a bench test</li>
+          <li>Stationary base (or base rated &#8805; 30 kg)</li>
+          <li>Hybrid SPM wrist</li>
+        </ul>
+      </div>
+    </div>
+    <div class="data" style="margin-top:18px;">
+      <strong>Next step:</strong> bench-test one printed gear stage.
+    </div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;">
+      <h1 style="font-size:76px;color:#1f4e79;">Thank you</h1>
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Sec. 4.2</span>
+      <span class="slide-num">10</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- BACKUP B1: Cycloidal profile                                 -->
+<!-- ============================================================ -->
+<div class="slide slide-content slide-backup" data-slide="B1">
+  <div class="logo">logo</div>
+  <div class="backup-badge">Backup</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">Backup B1</div>
+    <h1>Cycloidal profile</h1>
+    <div class="media" style="flex:1;min-height:0;">
+      <div class="media-item" style="flex:1;">
+        <div class="media-box">
+          <img src="assets/figs/p_cycloid.png" alt="Cycloidal gear profile">
+        </div>
+        <div class="media-label">Calculation</div>
+      </div>
+    </div>
+    <div class="data">
+      30 lobes, 31 ring pins, <em>e</em> = 1.1 mm.
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Sec. 3.2</span>
+      <span class="slide-num">B1</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- BACKUP B2: Belt drive                                        -->
+<!-- ============================================================ -->
+<div class="slide slide-content slide-backup" data-slide="B2">
+  <div class="logo">logo</div>
+  <div class="backup-badge">Backup</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">Backup B2</div>
+    <h1>Belt drive</h1>
+    <div class="media" style="flex:1;min-height:0;">
+      <div class="media-item" style="flex:1;">
+        <div class="media-box" style="background:#f6f3ec;">
+          <video src="assets/video/anim_V05_belt_drive.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:contain;"></video>
+        </div>
+        <div class="media-label">Illustration of calculation</div>
+      </div>
+    </div>
+    <div class="data">
+      <em>F</em> = &#964; / <em>r</em><sub>p</sub>; 169 N at 3.41 N&#8901;m. Belt selector EXP-K planned, not run.
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Sec. 3.5</span>
+      <span class="slide-num">B2</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- BACKUP B3: Grip and drawer                                   -->
+<!-- ============================================================ -->
+<div class="slide slide-content slide-backup" data-slide="B3">
+  <div class="logo">logo</div>
+  <div class="backup-badge">Backup</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">Backup B3</div>
+    <h1>Grip and drawer</h1>
+    <div class="media" style="flex:1;min-height:0;">
+      <div class="media-item" style="flex:1;">
+        <div class="media-box">
+          <img src="assets/figs/p_grip.png" alt="Grip force analysis">
+        </div>
+        <div class="media-label">Calculation</div>
+      </div>
+    </div>
+    <div class="data">
+      <em>F</em><sub>pull</sub> = 2&#160;&#956;&#160;(<em>F</em><sub>L</sub> + <em>F</em><sub>R</sub>), about 22 N at &#956; = 1.5.
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Sec. 2.5, Eq. 2.4</span>
+      <span class="slide-num">B3</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- BACKUP B4: SPM cone                                         -->
+<!-- ============================================================ -->
+<div class="slide slide-content slide-backup" data-slide="B4">
+  <div class="logo">logo</div>
+  <div class="backup-badge">Backup</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">Backup B4</div>
+    <h1>SPM wrist cone</h1>
+    <div class="media" style="flex:1;min-height:0;">
+      <div class="media-item" style="flex:1;">
+        <div class="media-box">
+          <img src="assets/figs/p_spm.png" alt="SPM reach cone">
+        </div>
+        <div class="media-label">Calculation</div>
+      </div>
+    </div>
+    <div class="data">
+      Published SPM reaches about &#177;75 deg: cap grip inside the cone, 90 deg side grip outside. Hybrid serial + SPM reaches both.
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Sec. 3.7</span>
+      <span class="slide-num">B4</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- BACKUP B5: What independent checks caught                     -->
+<!-- ============================================================ -->
+<div class="slide slide-content slide-backup" data-slide="B5">
+  <div class="logo">logo</div>
+  <div class="backup-badge">Backup</div>
+  <div class="inner" style="display:flex;flex-direction:column;height:100%;">
+    <div class="kicker">Backup B5</div>
+    <h1>What independent checks caught</h1>
+    <div class="data" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;">
+      <div>&#8226; Rejected passes that used applied forces in simulation.</div>
+      <div>&#8226; Cap-angle formula error found and corrected.</div>
+      <div>&#8226; Gear limit traced from the pins to the PLA lobe (Hertz contact, Eq. 2.10).</div>
+      <div>&#8226; Belt torque readings were artefacts of an unsettled arm.</div>
+    </div>
+    <div class="foot">
+      <span class="source">Source: report Sec. 4.1</span>
+      <span class="slide-num">B5</span>
+    </div>
+  </div>
+</div>
+
+</div><!-- /deck-canvas -->
+<div id="nav">
+  <button id="btn-prev" title="Left / PageUp">&#8592;</button>
+  <button id="btn-next" title="Right / Space / PageDown">&#8594;</button>
+  <span class="dot" id="nav-slide">1 / 15</span>
+  <button id="btn-fs" title="F for fullscreen">&#9635;</button>
+</div>
+
+<script>
+(function(){
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let current = 0;
+  const total = slides.length;
+  const canvas = document.getElementById('deck-canvas');
+  const navSlide = document.getElementById('nav-slide');
+
+  function resize() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const scale = Math.min(vw / 1920, vh / 1080);
+    canvas.style.transform = 'scale(' + scale + ')';
+  }
+  window.addEventListener('resize', resize);
+
+  function show(idx) {
+    slides.forEach(function(s,i){ s.classList.toggle('active', i===idx); });
+    navSlide.textContent = (idx+1) + ' / ' + total;
+    current = idx;
+    // Autoplay videos on the active slide
+    var vids = slides[idx].querySelectorAll('video');
+    vids.forEach(function(v){ v.currentTime = 0; v.play().catch(function(){}); });
+  }
+
+  document.getElementById('btn-next').addEventListener('click', function(){ show(Math.min(current+1, total-1)); });
+  document.getElementById('btn-prev').addEventListener('click', function(){ show(Math.max(current-1, 0)); });
+  document.getElementById('btn-fs').addEventListener('click', function(){
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(function(){});
+  });
+
+  window.addEventListener('keydown', function(e){
+    if (e.key==='ArrowRight' || e.key===' ' || e.key==='PageDown') { e.preventDefault(); show(Math.min(current+1,total-1)); }
+    else if (e.key==='ArrowLeft' || e.key==='PageUp') { e.preventDefault(); show(Math.max(current-1,0)); }
+    else if (e.key==='f' || e.key==='F') {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(function(){});
+    }
+  });
+
+  canvas.addEventListener('dblclick', function(){
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(function(){});
+  });
+
+  resize();
+  show(0);
+})();
+</script>
+</body>
+</html>
