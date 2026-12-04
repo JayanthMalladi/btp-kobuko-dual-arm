@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direction B — Slide 10 (engineering-drawing look)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #cfcac2; }
+  * { box-sizing: border-box; }
+  .slide {
+    width: 1920px; height: 1080px; overflow: hidden; position: relative;
+    background: #f4f4f1; color: #333333;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 16px; line-height: 1.4;
+  }
+  .mono { font-family: Consolas, "Courier New", monospace; }
+
+  .sheet { position: absolute; inset: 36px; border: 1px solid #333333; }
+  .sheet-outer { position: absolute; inset: 28px; border: 2px solid #333333; }
+
+  .zones-x {
+    position: absolute; top: 36px; left: 36px; right: 36px; height: 28px;
+    display: flex;
+  }
+  .zones-x span {
+    flex: 1; border-right: 1px solid rgba(51,51,51,0.25);
+    font-size: 13px; color: #555555; text-align: center; line-height: 28px;
+  }
+  .zones-x span:last-child { border-right: none; }
+  .zones-y {
+    position: absolute; top: 64px; bottom: 36px; left: 36px; width: 28px;
+    display: flex; flex-direction: column;
+  }
+  .zones-y span {
+    flex: 1; border-bottom: 1px solid rgba(51,51,51,0.25);
+    font-size: 13px; color: #555555; text-align: center;
+  }
+  .zones-y span:last-child { border-bottom: none; }
+
+  .inner {
+    position: absolute; left: 36px; right: 36px; top: 64px; bottom: 36px;
+    display: flex; flex-direction: column;
+  }
+
+  .titleblock {
+    height: 96px; border-bottom: 1px solid #333333;
+    display: flex;
+  }
+  .tb-cell {
+    border-right: 1px solid rgba(51,51,51,0.35);
+    padding: 14px 20px; display: flex; flex-direction: column; justify-content: center;
+  }
+  .tb-cell:last-child { border-right: none; }
+  .tb-label { font-size: 11px; color: #777777; margin-bottom: 4px; }
+  .tb-value { font-size: 16px; color: #333333; }
+  .tb-title { flex: 3; }
+  .tb-source { flex: 2; }
+  .tb-meta { flex: 2; }
+  .tb-sheet { flex: 1; }
+  .tb-logo {
+    width: 104px; align-items: center; justify-content: center;
+  }
+  .logo-box {
+    width: 72px; height: 52px; border: 1px solid #555555;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: #777777;
+  }
+
+  .content {
+    flex: 1; display: flex; min-height: 0;
+    padding: 32px;
+  }
+  .table-wrap {
+    flex: 1; border: 1px solid #333333;
+    display: flex; flex-direction: column;
+  }
+  table {
+    width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed;
+  }
+  col.ruled { width: 50%; }
+  col.build { width: 50%; }
+  th {
+    border-right: 1px solid rgba(51,51,51,0.40);
+    padding: 16px 28px; text-align: left; font-size: 24px; font-weight: 600;
+    vertical-align: bottom;
+  }
+  th.ruled { color: #b2182b; border-bottom: 1px solid rgba(178,24,43,0.50); }
+  th.build { color: #1f4e79; border-bottom: 1px solid rgba(31,78,121,0.50); }
+  td {
+    border-right: 1px solid rgba(51,51,51,0.40);
+    vertical-align: top; padding: 0;
+  }
+  td.ruled { border-right: 1px solid rgba(51,51,51,0.40); }
+  td.build { border-right: none; }
+  .rows { display: flex; flex-direction: column; height: 100%; }
+  .row {
+    flex: 1; display: flex; align-items: center;
+    padding: 0 28px; border-bottom: 1px solid rgba(51,51,51,0.25);
+    font-size: 19px;
+  }
+  .row:last-child { border-bottom: none; }
+  .row .ref {
+    width: 72px; font-size: 14px; color: #777777;
+  }
+  .row .txt { flex: 1; }
+  .row.ruled-mark .txt { color: #333333; }
+  .row .mark {
+    width: 40px; text-align: center; font-size: 14px;
+  }
+  .row.ruled-mark .mark { color: #b2182b; }
+
+  .foot {
+    border-top: 1px solid #333333;
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 10px 24px;
+    font-size: 13px; color: #555555;
+  }
+
+  * { letter-spacing: 0 !important; text-transform: none !important; font-variant-caps: normal !important; }
+  math { font-family: "Cambria Math", math; }
+  mi { text-transform: math-auto !important; }
+</style>
+</head>
+<body>
+<div class="slide">
+  <div class="sheet-outer"></div>
+  <div class="sheet"></div>
+
+  <div class="zones-x mono">
+    <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span>
+    <span>G</span><span>H</span><span>I</span><span>J</span>
+  </div>
+  <div class="zones-y mono">
+    <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+  </div>
+
+  <div class="inner">
+    <div class="titleblock mono">
+      <div class="tb-cell tb-title">
+        <div class="tb-label">TITLE</div>
+        <div class="tb-value">What's ruled out, what's next</div>
+      </div>
+      <div class="tb-cell tb-source">
+        <div class="tb-label">SOURCE</div>
+        <div class="tb-value">Report &sect; 4.2, Options Ruled Out</div>
+      </div>
+      <div class="tb-cell tb-meta">
+        <div class="tb-label">SCOPE</div>
+        <div class="tb-value">Closed options and build list</div>
+      </div>
+      <div class="tb-cell tb-sheet">
+        <div class="tb-label">SHEET</div>
+        <div class="tb-value">10 / 10</div>
+      </div>
+      <div class="tb-cell tb-logo">
+        <div class="logo-box mono">logo</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="table-wrap">
+        <table>
+          <colgroup><col class="ruled"><col class="build"></colgroup>
+          <thead>
+            <tr>
+              <th class="ruled">Ruled out</th>
+              <th class="build">Worth building</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="ruled">
+                <div class="rows">
+                  <div class="row ruled-mark">
+                    <span class="ref mono">B-01</span>
+                    <span class="txt">6-DOF arm for both tasks in this layout</span>
+                    <span class="mark mono">&times;</span>
+                  </div>
+                  <div class="row ruled-mark">
+                    <span class="ref mono">B-02</span>
+                    <span class="txt">PLA cycloidal disc at 2&times;8 mm for the shoulder</span>
+                    <span class="mark mono">&times;</span>
+                  </div>
+                  <div class="row ruled-mark">
+                    <span class="ref mono">B-03</span>
+                    <span class="txt">Remote NEMA drive on the stock Kobuki base (tips at rest)</span>
+                    <span class="mark mono">&times;</span>
+                  </div>
+                </div>
+              </td>
+              <td class="build">
+                <div class="rows">
+                  <div class="row">
+                    <span class="ref mono">N-01</span>
+                    <span class="txt">7-DOF arm with elbow swivel</span>
+                    <span class="mark mono"></span>
+                  </div>
+                  <div class="row">
+                    <span class="ref mono">N-02</span>
+                    <span class="txt">Cycloidal shoulder with steel pins / ABS 2&times;16 mm discs</span>
+                    <span class="mark mono"></span>
+                  </div>
+                  <div class="row">
+                    <span class="ref mono">N-03</span>
+                    <span class="txt">Belt-driven elbow with motor on the mast</span>
+                    <span class="mark mono"></span>
+                  </div>
+                  <div class="row">
+                    <span class="ref mono">N-04</span>
+                    <span class="txt">Heavier or different mobile base</span>
+                    <span class="mark mono"></span>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="foot mono">
+      <span>Source: report &sect; 4.2, Options Ruled Out</span>
+      <span>Sheet 10 / 10</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

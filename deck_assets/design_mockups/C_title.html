@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direction C — Title (modern minimal grotesk)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #cfcac2; }
+  * { box-sizing: border-box; }
+  .slide {
+    width: 1920px; height: 1080px; overflow: hidden; position: relative;
+    background: #f6f5f4; color: #333333;
+    font-family: Bahnschrift, "Segoe UI", Arial, sans-serif;
+    font-size: 18px; line-height: 1.4;
+  }
+  .inner {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    padding: 80px 160px 64px 160px;
+  }
+  .top-rule {
+    width: 100%; height: 0; border-top: 1px solid #333333;
+    margin-bottom: 56px;
+  }
+  .body-block {
+    flex: 1; display: flex; flex-direction: column; justify-content: center;
+    align-items: center; text-align: center;
+  }
+  h1 {
+    margin: 0; font-size: 64px; font-weight: 500; color: #1f4e79;
+    line-height: 1.15; max-width: 1280px;
+  }
+  .meta-rule {
+    width: 240px; height: 0; border-bottom: 1px solid rgba(51,51,51,0.35);
+    margin: 64px auto;
+  }
+  .meta {
+    font-size: 20px; color: #555555;
+    line-height: 1.6;
+  }
+  .foot {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-top: 1px solid rgba(51,51,51,0.35);
+    padding-top: 16px; margin-top: 56px;
+    font-size: 18px; color: #555555;
+    letter-spacing: 0.02em;
+  }
+
+  * { letter-spacing: 0 !important; text-transform: none !important; font-variant-caps: normal !important; }
+  math { font-family: "Cambria Math", math; }
+  mi { text-transform: math-auto !important; }
+</style>
+</head>
+<body>
+<div class="slide">
+  <div class="inner">
+    <div class="top-rule"></div>
+
+    <div class="body-block">
+      <h1>Design study of a two-armed robot on a Kobuki base</h1>
+      <div class="meta-rule"></div>
+      <div class="meta">
+        Sree Jayanth Malladi (2301ME48) &nbsp;&middot;&nbsp; Dev Vrath Tewatia (2301ME16)
+      </div>
+      <div class="meta">Guide: Dr. Atul Thakur</div>
+    </div>
+
+    <div class="foot">
+      <span>IIT Patna &middot; Mechanical Engineering &middot; final year project</span>
+      <span>5 December 2026</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

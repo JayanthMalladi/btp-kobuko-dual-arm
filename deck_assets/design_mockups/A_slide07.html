@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direction A — Slide 7 (classic academic serif)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #d8d5cd; }
+  * { box-sizing: border-box; }
+  .slide {
+    width: 1920px; height: 1080px; overflow: hidden; position: relative;
+    background: #f6f3ec; color: #212121;
+    font-family: "Book Antiqua", "Palatino Linotype", Georgia, serif;
+    font-size: 18px; line-height: 1.4;
+  }
+  .inner {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    padding: 56px 120px 40px 120px;
+  }
+  .kicker {
+    font-size: 20px; font-variant: small-caps; letter-spacing: 0.04em;
+    color: #555555; margin-bottom: 12px;
+  }
+  h1 {
+    margin: 0; font-size: 44px; font-weight: 400; color: #1f4e79;
+    line-height: 1.2;
+  }
+  .eq-panel {
+    margin-top: 24px;
+    border: 1px solid rgba(33, 33, 33, 0.30);
+    padding: 28px 40px;
+    display: flex; align-items: center; gap: 40px;
+  }
+  math { font-size: 42px; }
+  .eq-note { font-size: 22px; color: #555555; }
+  .eq-tag {
+    margin-left: auto; font-size: 18px; color: #555555; white-space: nowrap;
+  }
+  .media {
+    flex: 1; margin-top: 24px;
+    display: flex; gap: 40px;
+  }
+  .placeholder {
+    flex: 1;
+    border: 1px solid rgba(33, 33, 33, 0.40);
+    position: relative;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 20px 24px;
+    min-height: 0;
+  }
+  .placeholder .ph-label {
+    font-size: 20px; color: #555555;
+  }
+  .placeholder .ph-tag {
+    position: absolute; top: 16px; left: 24px;
+    font-size: 18px; font-variant: small-caps; letter-spacing: 0.08em; color: #777777;
+  }
+  .data {
+    margin-top: 32px; font-size: 22px; line-height: 1.6;
+  }
+  .data .limit { color: #b2182b; }
+  .data .ok { }
+  .foot {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-top: 1px solid rgba(33, 33, 33, 0.35);
+    padding-top: 14px; margin-top: 32px;
+    font-size: 18px; color: #555555;
+  }
+  .foot .source { font-variant: tabular-nums; }
+  .logo {
+    width: 56px; height: 56px;
+    border: 1px solid rgba(33, 33, 33, 0.40);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: #777777;
+    position: absolute; right: 120px; top: 36px;
+  }
+
+  * { letter-spacing: 0 !important; text-transform: none !important; font-variant-caps: normal !important; }
+  math { font-family: "Cambria Math", math; }
+  mi { text-transform: math-auto !important; }
+</style>
+</head>
+<body>
+<div class="slide">
+  <div class="logo">logo</div>
+  <div class="inner">
+    <div class="kicker">RQ5</div>
+    <h1>The printed cycloidal gear</h1>
+
+    <div class="eq-panel">
+      <math display="block"><msub><mi>p</mi><mi>max</mi></msub><mo>=</mo><msqrt><mfrac><mrow><mi>F</mi><mo>&#8290;</mo><msup><mi>E</mi><mo>&#8242;</mo></msup></mrow><mrow><mi>&#960;</mi><mo>&#8290;</mo><mi>L</mi><mo>&#8290;</mo><msup><mi>R</mi><mo>&#8242;</mo></msup></mrow></mfrac></msqrt></math>
+      <span class="eq-tag">Eq. (2.5)</span>
+    </div>
+
+    <div class="media">
+      <div class="placeholder">
+        <span class="ph-tag">video &mdash; 16:9 placeholder</span>
+        <span class="ph-label">Illustration of calculation</span>
+      </div>
+      <div class="placeholder">
+        <span class="ph-tag">chart &mdash; 16:9 placeholder</span>
+        <span class="ph-label">Torque limit by material and disc size</span>
+      </div>
+    </div>
+
+    <div class="data">
+      <span class="limit">Limit = PLA disc lobe against a steel pin</span><br>
+      PLA 2&times;8 mm: 4.52 N&#8901;m ideal, &asymp;1.1 N&#8901;m with print clearances, vs 7.7 N&#8901;m needed<br>
+      ABS 2&times;16 mm: 13.52 / 3.16 N&#8901;m
+    </div>
+
+    <div class="foot">
+      <span class="source">Source: report Sec. 3.2, Eq. 2.5 and Table 3</span>
+      <span>7</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>
