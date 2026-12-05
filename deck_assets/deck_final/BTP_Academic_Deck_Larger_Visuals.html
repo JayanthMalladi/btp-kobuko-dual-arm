@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>BTP project review | IIT Patna</title><style>
+:root{--ink:#202b32;--slate:#495962;--accent:#005c61;--rule:#bcc6ca;--grid:#e1e6e8}
+*{box-sizing:border-box}
+body{margin:0;background:#202b32;color:var(--ink);font:21px/1.32 Arial,Helvetica,sans-serif;overflow:hidden}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#canvas{position:absolute;width:1280px;height:720px;transform:scale(var(--scale,1))}
+.slide{position:relative;width:1280px;height:720px;padding:0 64px;background:#fff;overflow:hidden}
+.slide[hidden]{display:none}
+.running{position:absolute;top:32px;left:64px;right:64px;height:41px;display:flex;align-items:baseline;gap:20px;border-bottom:1px solid #253740;color:var(--slate);font-size:17px}
+.running strong,.kicker,.interpretation>strong{font-size:16px;line-height:1.25;font-weight:600;text-transform:uppercase;letter-spacing:1.6px}
+.running strong{padding-right:20px;border-right:1px solid var(--rule);color:var(--ink)}
+.project{margin-left:auto}.project img{width:52px;height:52px;object-fit:contain;position:absolute;right:0;top:-12px}
+.heading{position:absolute;top:99px;left:64px;right:64px}
+.kicker{color:var(--accent);margin:0 0 22px}
+h1{font:400 47px/1.06 Georgia,"Times New Roman",serif;letter-spacing:-.4px;margin:0}
+.lead{font-size:23px;margin:13px 0 0;line-height:1.2}
+.exhibit{position:absolute;top:264px;bottom:160px;left:64px;right:64px;display:flex;flex-direction:column;gap:9px;min-height:0}
+.slide:not(:has(.interpretation)) .exhibit{bottom:58px}
+.pair,.triple{display:grid;grid-template-columns:1fr 1fr;gap:28px;flex:1;min-height:0}
+.split-wide{grid-template-columns:1.42fr 1fr}.triple{grid-template-columns:1fr 1fr 1fr}
+figure{margin:0;display:flex;flex-direction:column;min-width:0;min-height:0}
+.visual{position:relative;min-height:0;flex:1}
+.visual>img,.visual>video{width:100%;height:100%;object-fit:contain;display:block}
+figcaption{border-top:1px solid var(--grid);padding-top:5px;margin-top:6px;font-size:16px;color:var(--slate)}
+figcaption strong{font-weight:600;color:var(--ink);display:block}
+figcaption span{display:block}
+.equation{display:flex;align-items:center;justify-content:center;gap:20px;color:var(--slate);font-size:15px;min-height:34px}
+math{font:23px "Cambria Math",math;color:var(--ink)}
+.interpretation{position:absolute;top:576px;left:64px;right:64px;border-top:1px solid var(--rule);padding-top:15px;display:grid;grid-template-columns:202px 1fr;gap:20px;font-size:20px;line-height:1.28}
+.interpretation>strong{color:var(--accent);padding-top:4px}
+footer{position:absolute;bottom:25px;left:64px;right:64px;display:flex;justify-content:space-between;gap:18px;color:var(--slate);font-size:17px;font-variant-numeric:tabular-nums}
+.cover .heading{top:130px;max-width:1000px}.cover h1{font-size:65px;max-width:960px}.cover .lead{margin-top:22px}
+.cover .exhibit{top:420px;bottom:88px!important}.cover-details{display:grid;grid-template-columns:1fr 1fr;gap:46px;border-top:1px solid var(--rule);padding-top:24px}
+.cover-authors strong{display:block;font-weight:600}.cover-authors span{font-size:16px;color:var(--slate);margin-left:8px}.cover-authors p{margin-top:14px;color:var(--slate)}
+.metrics{list-style:none;padding:0;margin:0;align-self:center;width:100%}.metrics li{display:grid;grid-template-columns:150px 1fr;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--grid);font-size:19px}.metrics strong{font:400 28px Georgia;color:var(--accent);white-space:nowrap}
+.overview{display:grid;grid-template-columns:2.2fr 1fr;grid-template-rows:minmax(0,1fr);gap:26px;flex:1;min-height:0}
+table{border-collapse:collapse;width:100%;font-size:17px;line-height:1.14}
+thead th{color:var(--accent);font-weight:600;border-bottom:1px solid var(--ink)}
+th,td{text-align:left;padding:4px 8px 4px 0;border-bottom:1px solid var(--grid);vertical-align:top}
+tbody th{width:41%;font-weight:600}tbody th span{display:inline-block;width:44px;color:var(--accent)}
+.torque .exhibit{top:265px}.torque svg{width:100%;height:287px;flex:none}.torque svg text{font:17px Arial;fill:var(--slate)}.torque svg .chart-category{font:29px Georgia;fill:var(--ink)}.torque svg .chart-value{font-size:21px;font-weight:600;fill:var(--ink)}.torque svg .chart-heading{font-size:19px;font-weight:600;fill:var(--ink)}
+.torque .interpretation{font-size:21px;line-height:31px;padding-top:10px}
+.decisions{display:grid;grid-template-columns:1fr 1fr;gap:56px}.decisions h2{font:29px Georgia;margin:0 0 4px;color:var(--accent)}.decisions ul{list-style:none;margin:0;padding:0}.decisions li{border-top:1px solid var(--grid);padding:10px 0}
+.derivation{align-self:center;border-left:1px solid var(--rule);padding-left:25px}.derivation p{font:32px Georgia;margin:0 0 12px}.derivation span{color:var(--slate);font-size:19px}
+.checks{display:grid;grid-template-columns:225px 1fr;margin:0}.checks dt,.checks dd{border-bottom:1px solid var(--grid);margin:0;padding:16px 0}.checks dt{color:var(--accent);font-weight:600}
+nav{position:fixed;z-index:1;right:10px;bottom:7px;display:flex;gap:4px;align-items:center;background:#202b32;color:white;padding:5px;opacity:0;transition:opacity .15s;font-size:14px}
+nav:hover,nav:focus-within{opacity:1}nav button{background:#fff;color:#202b32;border:0;padding:5px 10px;cursor:pointer}nav output{padding:0 6px}
+@media (pointer:coarse){nav{opacity:1}}
+@media print{@page{size:1280px 720px;margin:0}body{overflow:visible;background:white}#viewport,#canvas{display:block;position:static;transform:none;height:auto}nav{display:none}.slide[hidden],.slide{display:block;break-after:page}}
+
+.task-equations .equation{justify-content:flex-start;gap:15px;border-top:1px solid var(--grid);margin-top:6px;padding-top:6px;flex:0 0 46px}
+.task-equations .equation span{font-size:16px}
+.gear-layout,.actuator-layout{flex:1;min-height:0;display:grid;grid-template-columns:720px minmax(0,1fr);gap:24px}
+.torque .gear-layout svg{width:100%;height:100%}
+.torque .gear-layout .chart-category{font-size:26px}
+.torque .gear-layout .chart-value{font-size:18px}
+.torque .gear-layout .chart-heading{font-size:17px}
+.gear-layout .equation{justify-content:flex-start;min-height:53px}
+.gear-layout .equation math{font-size:25px}
+.actuator-layout{grid-template-columns:700px minmax(0,1fr);gap:25px}
+.actuator-layout h2{font-size:19px;font-weight:600;margin:0 0 5px}
+.actuator-figure{display:flex;flex-direction:column;min-height:0}
+.joint-map{display:block;width:100%;flex:1;min-height:0}
+.joint-map text{font:16px Arial,Helvetica,sans-serif}
+.joint-map .joint-name{font-size:17px;font-weight:600}
+.joint-ratio{fill:var(--slate)}
+.motor-specs{border-left:1px solid var(--grid);padding-left:22px}
+.motor-specs table th,.motor-specs table td{padding:6px 8px 6px 0}
+.motor-note{font-size:15px;margin:6px 0 0;color:var(--slate)}
+.motor-photo{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--slate);font-size:16px}
+.motor-photo img{width:116px;height:83px;object-fit:contain}
+.motor-photo p{margin:0}
+
+/* Allow the smaller exhibits to use more of the central slide area. */
+.slide:is([data-slide="3"],[data-slide="4"],[data-slide="5"],[data-slide="6"],[data-slide="7"],[data-slide="8"],[data-slide="B1"],[data-slide="B2"]) .exhibit{
+  top:233px;
+  bottom:142px;
+}
+.slide:is([data-slide="3"],[data-slide="4"],[data-slide="5"],[data-slide="6"],[data-slide="7"],[data-slide="8"],[data-slide="B1"],[data-slide="B2"]) .interpretation{
+  top:589px;
+  padding-top:11px;
+  font-size:19px;
+  line-height:1.26;
+}
+.slide:is([data-slide="3"],[data-slide="4"],[data-slide="6"],[data-slide="8"],[data-slide="B1"]) figure figcaption{
+  display:flex;
+  gap:4px 12px;
+  flex-wrap:wrap;
+  align-items:baseline;
+  line-height:1.23;
+}
+.slide:is([data-slide="3"],[data-slide="4"],[data-slide="6"],[data-slide="8"]) .pair{gap:22px}
+.slide[data-slide="2"] .exhibit{top:249px}
+.overview{grid-template-columns:minmax(0,1.64fr) minmax(0,1fr);gap:22px}
+.overview figure{justify-content:center}
+.overview figure .visual{flex:0 0 auto;aspect-ratio:2.25}
+.slide[data-slide="5"] .motor-photo img{width:146px;height:112px}
+.slide[data-slide="5"] .actuator-layout{gap:19px;grid-template-columns:708px minmax(0,1fr)}
+.slide[data-slide="7"] .gear-layout{grid-template-columns:minmax(0,665px) minmax(0,1fr);gap:20px}
+.slide[data-slide="7"] .gear-layout .equation{min-height:44px}
+.slide[data-slide="7"] .gear-layout .equation math{font-size:22px}
+.slide[data-slide="7"] .gear-layout figcaption{line-height:1.2}
+.slide[data-slide="7"] .gear-layout .visual{overflow:hidden}
+.slide[data-slide="7"] .gear-layout .visual video{transform:scale(1.08)}
+.slide:is([data-slide="B3"],[data-slide="B4"]) .exhibit{top:238px}
+.slide:is([data-slide="B2"],[data-slide="B3"],[data-slide="B4"]) .split-wide{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)}
+.slide:is([data-slide="B2"],[data-slide="B4"]) .heading .lead{max-width:1140px}
+.slide[data-slide="B1"] .triple{gap:18px}
+</style></head><body><main id="viewport"><div id="canvas"><section aria-label="Slide 1" class="slide cover" data-slide="1">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project"><img alt="IIT Patna logo" src="assets/figs/iitp_logo.png"/></span></header>
+<div class="heading"><p class="kicker">B.Tech project review</p><h1>Design study of a two-armed robot on a Kobuki base</h1><p class="lead">Two arms on a Kobuki base for opening a bottle cap and pulling a drawer.</p></div>
+<div class="exhibit"><div class="cover-details"><div class="cover-authors"><strong>Sree Jayanth Malladi <span>2301ME48</span></strong><strong>Dev Vrath Tewatia <span>2301ME16</span></strong><p>Guide · Dr. Atul Thakur</p></div>
+<ul class="metrics"><li><strong>0.5 kg</strong><span>Target payload</span></li><li><strong>5 kg</strong><span>Kobuki load rating</span></li><li><strong>Lab parts</strong><span>Component constraint</span></li></ul></div></div>
+<footer><span>B.Tech, Mechanical Engineering</span><span>5 December 2026</span></footer>
+</section><section aria-label="Slide 2" class="slide" data-slide="2" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">Overview</p><h1>Research questions and findings</h1><p class="lead">25 experiments across six research questions, with pass criteria set before each run.</p></div>
+<div class="exhibit"><div class="overview"><table><thead><tr><th>Research question</th><th>Finding</th></tr></thead><tbody><tr><th scope="row"><span>RQ1</span>Arm degrees of freedom</th><td>7-DOF for a general workspace, 6-DOF for a task-specific layout.</td></tr><tr><th scope="row"><span>RQ2</span>Bimanual manipulation</th><td>Cap rotation and drawer opening observed in Gazebo.</td></tr><tr><th scope="row"><span>RQ3</span>Actuator choice and placement</th><td>Actuators exceed the base rating. Mast mounting reduces on-board mass.</td></tr><tr><th scope="row"><span>RQ4</span>Base stability</th><td>The mast-mounted layout tips at rest.</td></tr><tr><th scope="row"><span>RQ5</span>Printed shoulder transmission</th><td>Both designs fall short with print clearance. Bench-test ABS.</td></tr><tr><th scope="row"><span>RQ6</span>Spherical parallel wrist</th><td>The hybrid model covers both target orientations.</td></tr></tbody></table><figure><div class="visual"><img alt="Robot at bottle cap and drawer" src="assets/figs/tasks.png"/></div><figcaption><strong>Bottle cap and drawer</strong><span>Gazebo · DART physics</span></figcaption></figure></div></div>
+<aside class="interpretation"><strong>Method</strong><div>Simulation checks excluded applied forces and artificial welds. Results were independently cross-checked.</div></aside>
+<footer><span>report Ch. 1–4</span><span>02</span></footer>
+</section><section aria-label="Slide 3" class="slide" data-slide="3" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">RQ1 / Arm kinematics</p><h1>Six or seven degrees of freedom?</h1><p class="lead">The tested 6-DOF layouts gained cap-task coverage but collided with the base or mast.</p></div>
+<div class="exhibit"><div class="pair"><figure><div class="visual"><img alt="Workspace coverage 6-DOF vs 7-DOF" src="assets/figs/p_coverage.png"/></div><figcaption><strong>Workspace coverage</strong><span>Analytical calculation</span></figcaption></figure><figure><div class="visual"><video loop="" muted="" playsinline="" preload="metadata" src="assets/video/anim_V03_elbow_swivel.mp4"></video></div><figcaption><strong>Elbow swivel with fixed end effector</strong><span>Kinematic illustration</span></figcaption></figure></div><div class="equation"><math display="block"><mi>C</mi><mo>=</mo><mfrac><msub><mi>N</mi><mi>feasible</mi></msub><msub><mi>N</mi><mi>tested</mi></msub></mfrac><mo>⁢</mo><mi>×</mi><mo>⁢</mo><mn>100</mn><mi>%</mi></math><span>Eq. 2.1</span></div></div>
+<aside class="interpretation"><strong>Design implication</strong><div>Cap coverage was 40.74% for 6-DOF and 35.80% for 7-DOF. Drawer coverage was 80.95% of the 7-DOF region. The 6-DOF links penetrated 42–52 mm. None of the 54 geometries passed.</div></aside>
+<footer><span>report Eq. 2.1</span><span>03</span></footer>
+</section><section aria-label="Slide 4" class="slide" data-slide="4" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">RQ2 / Task simulation</p><h1>Bottle-cap rotation and drawer opening</h1><p class="lead">In Gazebo, the cap turned +415° to +419° and the drawer opened 113.7 of 117 mm.</p></div>
+<div class="exhibit task-equations"><div class="pair"><figure><div class="visual"><video loop="" muted="" playsinline="" preload="metadata" src="assets/video/gazebo_exph_cap.mp4"></video></div><figcaption><strong>Bottle cap · EXP-H</strong><span>Gazebo · DART physics</span></figcaption><div class="equation"><math display="block"><msub><mi>τ</mi><mi>cap</mi></msub><mo>=</mo><mn>2</mn><mo>⁢</mo><mi>μ</mi><mo>⁢</mo><mi>F</mi><mo>⁢</mo><msub><mi>r</mi><mi>c</mi></msub></math><span>Cap torque · Eq. 2.2</span></div></figure><figure><div class="visual"><video loop="" muted="" playsinline="" preload="metadata" src="assets/video/gazebo_expi_drawer.mp4"></video></div><figcaption><strong>Drawer · EXP-I</strong><span>Gazebo · DART physics</span></figcaption><div class="equation"><math display="block">
+<msub><mi>F</mi><mtext>pull</mtext></msub><mo>=</mo><mn>2</mn><mi>μ</mi><mo>(</mo><msub><mi>F</mi><mi>L</mi></msub><mo>+</mo><msub><mi>F</mi><mi>R</mi></msub><mo>)</mo>
+</math><span>≈22 N at μ = 1.5 · calculated</span></div></figure></div></div>
+<aside class="interpretation"><strong>Test conditions</strong><div>Bottle tilt stayed at or below 0.69°. At a 6 N hand force, simulated cap torque was 0.185 N·m versus the 0.2 N·m reference for a physical cap.</div></aside>
+<footer><span>EXP-H, EXP-I; report Eq. 2.2</span><span>04</span></footer>
+</section><section aria-label="Slide 5" class="slide" data-slide="5" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">RQ3 / Actuation</p><h1>Actuator choice and placement</h1><p class="lead">The actuator set alone weighs 6.94 kg, exceeding the Kobuki’s 5 kg rating.</p></div>
+<div class="exhibit"><div class="actuator-layout">
+<section class="actuator-figure"><h2>Actuator assignment per arm</h2><svg aria-label="Per-arm EXP-D joint layout. Shoulder pitch j1 uses NEMA 23. Base yaw, elbow pitch, wrist roll, wrist pitch and tool roll use NEMA 17." class="joint-map" role="img" viewbox="0 0 700 258">
+<path d="M39 204H80M76 183L158 146L311 92L446 134H623" fill="none" stroke="#cad2d5" stroke-linecap="round" stroke-width="12"></path>
+<path d="M623 134l19-14h21m-40 14l19 14h21" fill="none" stroke="#7f9198" stroke-linecap="round" stroke-width="3"></path>
+<path d="M76 183V134" fill="none" stroke="#495962"></path>
+<circle cx="76" cy="183" fill="#495962" r="10" stroke="#fff" stroke-width="2"></circle>
+<text class="joint-name" fill="#495962" x="18" y="114">j0 · Base yaw</text>
+<text class="joint-ratio" x="18" y="132">NEMA 17 · 15:1</text><path d="M158 146V197" fill="none" stroke="#005c61"></path>
+<circle cx="158" cy="146" fill="#005c61" r="10" stroke="#fff" stroke-width="2"></circle>
+<text class="joint-name" fill="#005c61" x="112" y="220">j1 · Shoulder pitch</text>
+<text class="joint-ratio" x="112" y="238">NEMA 23 · 15:1</text><path d="M311 92V40" fill="none" stroke="#495962"></path>
+<circle cx="311" cy="92" fill="#495962" r="10" stroke="#fff" stroke-width="2"></circle>
+<text class="joint-name" fill="#495962" x="246" y="20">j2 · Elbow pitch</text>
+<text class="joint-ratio" x="246" y="38">NEMA 17 · 30:1</text><path d="M446 134V182" fill="none" stroke="#495962"></path>
+<circle cx="446" cy="134" fill="#495962" r="10" stroke="#fff" stroke-width="2"></circle>
+<text class="joint-name" fill="#495962" x="376" y="205">j3 · Wrist roll</text>
+<text class="joint-ratio" x="376" y="223">NEMA 17 · 15:1</text><path d="M502 134V63" fill="none" stroke="#495962"></path>
+<circle cx="502" cy="134" fill="#495962" r="10" stroke="#fff" stroke-width="2"></circle>
+<text class="joint-name" fill="#495962" x="445" y="43">j4 · Wrist pitch</text>
+<text class="joint-ratio" x="445" y="61">NEMA 17 · 10:1</text><path d="M558 134V182" fill="none" stroke="#495962"></path>
+<circle cx="558" cy="134" fill="#495962" r="10" stroke="#fff" stroke-width="2"></circle>
+<text class="joint-name" fill="#495962" x="555" y="205">j5 · Tool roll</text>
+<text class="joint-ratio" x="555" y="223">NEMA 17 · 1:1</text></svg>
+<p class="motor-note">EXP-D joint labels. The additional shoulder-roll axis was locked and excluded from sizing.</p></section>
+<section class="motor-specs"><h2>Motor specifications used in EXP-D</h2>
+<table><thead><tr><th>Input</th><th>NEMA 23</th><th>NEMA 17</th></tr></thead>
+<tbody><tr><th scope="row">Holding torque</th><td>1.20 N·m</td><td>0.45 N·m</td></tr>
+<tr><th scope="row">Motor mass</th><td>0.70 kg</td><td>0.36 kg</td></tr></tbody></table>
+<p class="motor-note">Sizing assumptions. The report used 0.90 N·m for the NEMA 23 in its separate shoulder payload calculation.</p>
+<div class="motor-photo"><img alt="Lab stepper motor" src="assets/figs/lab_motor_photo.jpg"/><p>Unbranded lab stepper<br/>Tentative match to Accu NEMA23-56-3-1.8 (1.8° per step).</p></div>
+</section></div></div>
+<aside class="interpretation"><strong>Design implication</strong><div>The shoulder pitch joint required 5.89 N·m at the output and was sized with 15:1 reduction. Relocating the shoulder and elbow motors to the mast with belts reduced on-board mass from 13.31 to 11.55 kg.</div></aside>
+<footer><span>EXP-D motor assignment · EXP-L mast layout · report Eq. 2.4</span><span>05</span></footer>
+</section><section aria-label="Slide 6" class="slide" data-slide="6" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">RQ4 / Base stability</p><h1>Static stability on the Kobuki</h1><p class="lead">The mast-mounted layout’s centre of mass remains 29.7 mm beyond the tipping edge.</p></div>
+<div class="exhibit"><div class="pair"><figure><div class="visual"><img alt="Centre of mass over base edge" src="assets/figs/p_com.png"/></div><figcaption><strong>Centre-of-mass projection</strong><span>188.9 → 179.7 mm against a 150 mm edge</span></figcaption></figure><figure><div class="visual"><img alt="Tip margin worst poses" src="assets/figs/p_tip.png"/></div><figcaption><strong>Worst tipping margins across 152 poses</strong><span>V0 −53, V1 −33, V2 −8, V3 −19 mm</span></figcaption></figure></div><div class="equation"><math display="block"><mi>s</mi><mo>=</mo><msub><mi>x</mi><mi>e</mi></msub><mo>⁢</mo><mo>−</mo><mfrac><mrow><mi>Σ</mi><msub><mi>m</mi><mi>i</mi></msub><msub><mi>x</mi><mi>i</mi></msub></mrow><mrow><mi>Σ</mi><msub><mi>m</mi><mi>i</mi></msub></mrow></mfrac></math><span>Eq. 2.11</span></div></div>
+<aside class="interpretation"><strong>Design implication</strong><div>A wider deck yields a +57.5 mm calculated margin and requires a base rated at least 30 kg. The design direction discussed with the M.Tech mentor is a stationary base.</div></aside>
+<footer><span>report Eq. 2.11</span><span>06</span></footer>
+</section><section aria-label="Slide 7" class="slide torque" data-slide="7" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">RQ5 / Shoulder transmission</p><h1>Can a printed cycloidal gear drive the shoulder?</h1><p class="lead">With print clearance included, both designs fall below the 7.7 N·m requirement.</p></div>
+<div class="exhibit"><div class="gear-layout"><svg aria-label="Calculated capacities in newton-metres. PLA 4.52 ideal and about 1.1 with print clearance. ABS 13.52 ideal and 3.16 with print clearance. Requirement 7.7." class="torque-chart" role="img" viewbox="0 0 720 284">
+<text class="chart-heading" x="0" y="20">Calculated torque capacity (N·m)</text>
+<rect fill="#cad2d5" height="12" width="16" x="338" y="8"></rect><text x="361" y="20">Ideal fit</text>
+<rect fill="#005c61" height="12" width="16" x="445" y="8"></rect><text x="468" y="20">With print clearance</text><path d="M128 67V245" stroke="#e1e6e8"></path><text text-anchor="middle" x="128" y="269">0</text><path d="M202 67V245" stroke="#e1e6e8"></path><text text-anchor="middle" x="202" y="269">2</text><path d="M276 67V245" stroke="#e1e6e8"></path><text text-anchor="middle" x="276" y="269">4</text><path d="M350 67V245" stroke="#e1e6e8"></path><text text-anchor="middle" x="350" y="269">6</text><path d="M424 67V245" stroke="#e1e6e8"></path><text text-anchor="middle" x="424" y="269">8</text><path d="M498 67V245" stroke="#e1e6e8"></path><text text-anchor="middle" x="498" y="269">10</text><path d="M572 67V245" stroke="#e1e6e8"></path><text text-anchor="middle" x="572" y="269">12</text><path d="M646 67V245" stroke="#e1e6e8"></path><text text-anchor="middle" x="646" y="269">14</text><text class="chart-category" x="0" y="100">PLA</text><text x="0" y="125">2 × 8 mm</text><text class="chart-category" x="0" y="191">ABS</text><text x="0" y="216">2 × 16 mm</text><rect fill="#cad2d5" height="20" width="167.23999999999998" x="128" y="80"></rect><text class="chart-value" x="303.24" y="97">4.52</text><rect fill="#005c61" height="20" width="40.7" x="128" y="110"></rect><text class="chart-value" x="176.7" y="127">≈1.1</text><rect fill="#cad2d5" height="20" width="500.24" x="128" y="171"></rect><text class="chart-value" x="636.24" y="188">13.52</text><rect fill="#005c61" height="20" width="116.92" x="128" y="201"></rect><text class="chart-value" x="252.92000000000002" y="218">3.16</text><path d="M412.90000000000003 64V245" stroke="#253740" stroke-dasharray="6 5" stroke-width="2"></path>
+<text class="chart-heading" text-anchor="middle" x="412.90000000000003" y="53">Required 7.7</text>
+<path d="M128 245H646" stroke="#7d8b91"></path></svg>
+<figure><div class="visual"><video loop="" muted="" playsinline="" preload="metadata" src="assets/video/anim_V01b_gear_C_weak_point_v2.mp4"></video></div><figcaption><strong>Disc lobe against the steel ring pin</strong><span>Illustration of calculation</span></figcaption><div class="equation"><math display="block"><msub><mi>p</mi><mi>max</mi></msub><mo>=</mo><msqrt><mfrac><mrow><mi>F</mi><mo>⁢</mo><msup><mi>E</mi><mo>′</mo></msup></mrow><mrow><mi>π</mi><mo>⁢</mo><mi>L</mi><mo>⁢</mo><msup><mi>R</mi><mo>′</mo></msup></mrow></mfrac></msqrt></math><span>Hertz contact · Eq. 2.10</span></div></figure>
+</div></div>
+<aside class="interpretation"><strong>Design implication</strong><div>The steel ring pin compresses the printed disc lobe, limiting torque.<br/>Bench-test the ABS stage before selecting it for the shoulder.</div></aside>
+<footer><span>report Sec. 3.6, Eq. 2.10, Table 3.2</span><span>07</span></footer>
+</section><section aria-label="Slide 8" class="slide" data-slide="8" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">RQ5 / Shoulder simulation</p><h1>Shoulder hold under a 0.5 kg load</h1><p class="lead">With a 1.1 N·m torque cap the joint sagged 17°. At 4.5 N·m it held with little margin.</p></div>
+<div class="exhibit"><div class="pair"><figure><div class="visual"><video loop="" muted="" playsinline="" preload="metadata" src="assets/video/gazebo_shoulder_4p5Nm.mp4"></video></div><figcaption><strong>4.5 N·m torque cap · ideal-fit PLA estimate</strong><span>Gazebo · DART physics</span></figcaption></figure><figure><div class="visual"><video loop="" muted="" playsinline="" preload="metadata" src="assets/video/gazebo_shoulder_A0_12Nm.mp4"></video></div><figcaption><strong>12 N·m torque cap · controller check</strong><span>Gazebo · DART physics</span></figcaption></figure></div></div>
+<aside class="interpretation"><strong>Additional run</strong><div>The joint also held with a 13.5 N·m cap. These simulations imposed torque limits at the joint. The printed stage still requires a physical bench test.</div></aside>
+<footer><span>report Sec. 3.6, Table 3.2; Gazebo shoulder runs</span><span>08</span></footer>
+</section><section aria-label="Slide 9" class="slide" data-slide="9" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">RQ6 / Wrist architecture</p><h1>Spherical parallel wrist</h1><p class="lead">The published wrist reaches about ±75°. One serial pitch joint adds the 90° side-grip orientation in the model.</p></div>
+<div class="exhibit"><div class="pair split-wide"><figure><div class="visual"><video data-start="4.5" loop="" muted="" playsinline="" poster="assets/figs/poster_V02_spm_wrist.png" preload="metadata" src="assets/video/anim_V02_spm_wrist.mp4"></video></div><figcaption><strong>Wrist reach cone</strong><span>Kinematic illustration · Walia et al. (2025)</span></figcaption></figure><ul class="metrics"><li><strong>270–290 g</strong><span>Estimated mass saving with the hybrid wrist</span></li><li><strong>0.39°</strong><span>Cap-tool aiming error within this limit in Gazebo</span></li><li><strong>Side grip</strong><span>Stalled in simulation</span></li></ul></div></div>
+<aside class="interpretation"><strong>Study scope</strong><div>The M.Tech mentor suggested the wrist concept to reduce mass and energy use. The study estimated mass savings. Energy use remains unmeasured.</div></aside>
+<footer><span>report; Walia et al. 2025</span><span>09</span></footer>
+</section><section aria-label="Slide 10" class="slide" data-slide="10" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">Conclusions</p><h1>Design decisions and next test</h1><p class="lead">The immediate next step is to bench-test one printed cycloidal gear stage.</p></div>
+<div class="exhibit"><div class="decisions"><div class="col ruled">
+<h2>Ruled out</h2>
+<ul>
+<li>NEMA 23 at every joint</li>
+<li>Current 6-DOF layouts on this base</li>
+<li>Counterweight fixes</li>
+<li>PLA 2×8 mm shoulder gear</li>
+</ul>
+</div><div class="col build">
+<h2>Retained for development</h2>
+<ul>
+<li>7-DOF or a task-specific 6-DOF layout</li>
+<li>Base-mounted belt actuation</li>
+<li>ABS 2×16 mm gear after a bench test</li>
+<li>Stationary base (or base rated ≥ 30 kg)</li>
+<li>Hybrid SPM wrist</li>
+</ul>
+</div></div></div>
+<aside class="interpretation"><strong>Closing</strong><div>Thank you.</div></aside>
+<footer><span>report, conclusions</span><span>10</span></footer>
+</section><section aria-label="Slide B1" class="slide" data-slide="B1" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">Backup B1 / Shoulder transmission</p><h1>Cycloidal profile and contact limit</h1><p class="lead">The profile uses 30 lobes, 31 ring pins and 1.1 mm eccentricity.</p></div>
+<div class="exhibit"><div class="triple"><figure><div class="visual"><img alt="Cycloidal gear profile" src="assets/figs/p_cycloid.png"/></div><figcaption><strong>Cycloidal profile</strong><span>Analytical geometry</span></figcaption></figure><figure><div class="visual"><video loop="" muted="" playsinline="" preload="metadata" src="assets/video/anim_V01b_gear_A_assemble.mp4"></video></div><figcaption><strong>Assembly</strong><span>Illustration of calculation</span></figcaption></figure><figure><div class="visual"><video loop="" muted="" playsinline="" preload="metadata" src="assets/video/anim_V01b_gear_C_weak_point_v2.mp4"></video></div><figcaption><strong>Disc-lobe contact</strong><span>Illustration of calculation</span></figcaption></figure></div><div class="equation"><math display="block"><msub><mi>p</mi><mi>max</mi></msub><mo>=</mo><msqrt><mfrac><mrow><mi>F</mi><mo>⁢</mo><msup><mi>E</mi><mo>′</mo></msup></mrow><mrow><mi>π</mi><mo>⁢</mo><mi>L</mi><mo>⁢</mo><msup><mi>R</mi><mo>′</mo></msup></mrow></mfrac></msqrt></math><span>Eq. 2.10 — Hertz contact</span></div></div>
+<aside class="interpretation"><strong>Material limit</strong><div>The contact model uses about 25 MPa allowable pressure for the PLA disc lobe at the steel ring pin.</div></aside>
+<footer><span>BTP report, Sec. 3.6 and Eq. 2.10</span><span>B1</span></footer>
+</section><section aria-label="Slide B2" class="slide" data-slide="B2" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">Backup B2 / Actuator placement</p><h1>Belt drive from a mast-mounted motor</h1><p class="lead">At 3.41 N·m, the calculated belt force is 169 N.</p></div>
+<div class="exhibit"><div class="pair split-wide"><figure><div class="visual"><video loop="" muted="" playsinline="" preload="metadata" src="assets/video/anim_V05_belt_drive.mp4"></video></div><figcaption><strong>Motor and belt layout</strong><span>Illustration of calculation</span></figcaption></figure><div class="derivation"><p><i>F</i> = τ / <i>r</i><sub>p</sub></p><span><i>r</i><sub>p</sub> is the pulley pitch radius.</span></div></div></div>
+<aside class="interpretation"><strong>Experiment status</strong><div>Belt selection (EXP-K) was planned. The run remains pending.</div></aside>
+<footer><span>report; EXP-K planned, not run</span><span>B2</span></footer>
+</section><section aria-label="Slide B3" class="slide" data-slide="B3" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">Backup B3 / Gripper calculation</p><h1>Grip force for drawer opening</h1><p class="lead">The estimated pull force is about 22 N at a friction coefficient of 1.5.</p></div>
+<div class="exhibit"><div class="pair split-wide"><figure><div class="visual"><img alt="Grip force analysis" src="assets/figs/p_grip.png"/></div><figcaption><strong>Grip-force analysis</strong><span>Analytical calculation</span></figcaption></figure><div class="derivation"><p><i>F</i><sub>pull</sub> = 2μ(<i>F</i><sub>L</sub> + <i>F</i><sub>R</sub>)</p><span><i>F</i><sub>L</sub> and <i>F</i><sub>R</sub> are the left and right grip forces in the model.</span></div></div></div>
+<footer><span>report; EXP-I</span><span>B3</span></footer>
+</section><section aria-label="Slide B4" class="slide" data-slide="B4" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">Backup B4 / Wrist architecture</p><h1>Reach cone of the spherical wrist</h1><p class="lead">The cap grip lies inside the published reach cone. The 90° side grip lies outside it.</p></div>
+<div class="exhibit"><div class="pair split-wide"><figure><div class="visual"><img alt="SPM reach cone" src="assets/figs/p_spm.png"/></div><figcaption><strong>Wrist reach by task orientation</strong><span>Analytical calculation · Walia et al. (2025)</span></figcaption></figure><ul class="metrics"><li><strong>±75°</strong><span>Published spherical wrist tilt</span></li><li><strong>90°</strong><span>Required side-grip angle</span></li><li><strong>Hybrid</strong><span>Adding serial pitch lets the model reach both orientations</span></li></ul></div></div>
+<footer><span>report; Walia et al. 2025</span><span>B4</span></footer>
+</section><section aria-label="Slide B5" class="slide" data-slide="B5" hidden="">
+<header class="running"><strong>IIT PATNA</strong><span>Mechanical Engineering</span><span class="project">B.Tech Project Review</span></header>
+<div class="heading"><p class="kicker">Backup B5 / Evidence checks</p><h1>Corrections from independent checks</h1></div>
+<div class="exhibit"><dl class="checks"><dt>Simulation</dt><dd>Passes relying on applied forces were rejected.</dd><dt>Cap rotation</dt><dd>The cap-angle formula error was identified and corrected.</dd><dt>Gear contact</dt><dd>Hertz contact analysis traced the limit to the PLA disc lobe (Eq. 2.10).</dd><dt>Belt torque</dt><dd>The readings were artefacts of an unsettled arm.</dd></dl></div>
+<footer><span>report, integrity checks</span><span>B5</span></footer>
+</section></div></main><nav aria-label="Presentation controls"><button aria-label="Previous slide" id="prev">←</button><button aria-label="Next slide" id="next">→</button><output></output><button aria-label="Toggle fullscreen" id="full">⛶</button></nav><script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const canvas = document.querySelector('#canvas');
+const indicator = document.querySelector('output');
+let current = 0;
+function resize() {
+  canvas.style.setProperty('--scale', Math.min(innerWidth / 1280, innerHeight / 720));
+}
+function show(index) {
+  current = Math.max(0, Math.min(index, slides.length - 1));
+  slides.forEach((slide, i) => {
+    slide.hidden = i !== current;
+    slide.querySelectorAll('video').forEach(video => {
+      if (slide.hidden) { video.pause(); return; }
+      const start = Number(video.dataset.start || 0);
+      if (video.readyState) video.currentTime = start;
+      else video.addEventListener('loadedmetadata', () => { video.currentTime = start; }, {once:true});
+      video.play().catch(() => {});
+    });
+  });
+  indicator.value = (current + 1) + ' / ' + slides.length;
+  history.replaceState(null, '', '#' + slides[current].dataset.slide);
+}
+function fullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+document.querySelector('#prev').onclick = () => show(current - 1);
+document.querySelector('#next').onclick = () => show(current + 1);
+document.querySelector('#full').onclick = fullscreen;
+canvas.addEventListener('dblclick', fullscreen);
+window.addEventListener('resize', resize);
+window.addEventListener('hashchange', () => {
+  const index = slides.findIndex(slide => '#' + slide.dataset.slide === location.hash);
+  if (index >= 0 && index !== current) show(index);
+});
+window.addEventListener('keydown', event => {
+  const moves = {ArrowRight:current+1, PageDown:current+1, ' ':current+1, ArrowLeft:current-1, PageUp:current-1, Home:0, End:slides.length-1};
+  if (event.target.matches('button') && event.key === ' ') return;
+  if (Object.hasOwn(moves,event.key)) {
+    event.preventDefault();
+    show(moves[event.key]);
+  } else if (event.key.toLowerCase() === 'f') {
+    fullscreen();
+  }
+});
+resize();
+show(Math.max(0, slides.findIndex(slide => '#' + slide.dataset.slide === location.hash)));
+</script></body></html>
