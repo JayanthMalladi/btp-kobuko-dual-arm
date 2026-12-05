@@ -1,0 +1,178 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{textcomp}
+\usepackage{gensymb}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{0B5D5B}
+\definecolor{trap}{HTML}{B03A2E}
+\definecolor{grey}{HTML}{555555}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist{itemsep=1pt,topsep=2pt}
+
+\titleformat{\section}{\large\bfseries\color{navy}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{10pt}{3pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small BTP final review: presentation script}
+\rhead{\small 5 Dec 2026, 14:00 IST}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcommand{\slide}[4]{\section{Slide #1: #2 \hfill {\normalsize\color{grey}#3 · #4}}}
+\newcommand{\sg}[1]{\par{\small\color{grey}Study guide: #1}}
+\newcommand{\ifasked}[1]{\par{\small\color{trap}\textbf{If asked:} #1}}
+\newcommand{\Nm}{\ensuremath{\,\mathrm{N\,m}}}
+
+\newtcolorbox{say}{colback=navy!4,colframe=navy!50,boxrule=0.4pt,arc=1pt,left=6pt,right=6pt,top=3pt,bottom=3pt}
+
+\begin{document}
+
+{\LARGE\bfseries\color{navy} Presentation script}\par
+\vspace{2pt}
+{\large Design study of a two-armed robot on a Kobuki base}\par
+\vspace{4pt}
+{\small Deck: \texttt{BTP\_Academic\_Deck\_Larger\_Visuals.html}. About 7 min 15 s of speaking for 10 slides, which leaves 45 s of slack in 8 minutes.
+SJM = Sree Jayanth Malladi, DVT = Dev Vrath Tewatia (the split is a suggestion).
+``Study guide §$n$'' refers to the study guide sections. Every number matches the 5 Dec audit.}
+\vspace{2pt}\hrule
+
+\slide{1}{Title}{30 s}{SJM}
+\begin{say}
+``Good afternoon. We're Jayanth and Dev, guided by Dr.\ Atul Thakur. Our project is a design study of a two-armed robot on a Kobuki base. The goal is to open a bottle cap and pull a drawer while carrying half a kilogram, using only lab parts. The Kobuki is rated for 5\,kg, and that number comes back throughout the talk.''
+\end{say}
+\sg{§1}
+
+\slide{2}{Research questions and findings}{45 s}{SJM}
+\begin{say}
+``Since the midterm we ran 25 experiments on six research questions, and fixed the pass rule before each run. In short:
+\begin{itemize}
+\item Seven joints for a general workspace, six only for a task-specific layout.
+\item Both tasks run in Gazebo physics.
+\item The lab motors alone exceed the base rating. Moving them to the mast moves the centre of mass back but doesn't reduce the load.
+\item The base tips at rest.
+\item The printed shoulder gear falls short once print clearance is included.
+\item A hybrid spherical wrist covers both task orientations.
+\end{itemize}
+We excluded applied forces and artificial welds from every simulation, and every result was cross-checked independently.''
+\end{say}
+\sg{§1 (story table)}
+
+\slide{3}{RQ1, six or seven DOF}{45 s}{DVT}
+\begin{say}
+``We scored a $9\times9$ grid of task positions (Eq.~2.1).
+\begin{itemize}
+\item For the bottle cap, the 6-DOF arm actually covered more: 40.74\% against 35.80\% for 7-DOF.
+\item For the drawer it reached only 80.95\% of the 7-DOF region.
+\item The 6-DOF links also cut 42 to 52\,mm into our own base and mast, and none of the 54 mast and shoulder geometries we tried passed.
+\end{itemize}
+So covering more is not passing. Six joints only works for a workspace laid out for it.''
+\end{say}
+\sg{§8}
+\ifasked{``Why does 6-DOF cover more but fail?'' It collides with its own base and mast, and coordinating the two arms cannot fix that.}
+
+\slide{4}{RQ2, cap and drawer in Gazebo}{50 s}{DVT}
+\begin{say}
+``Both tasks in DART physics.
+\begin{itemize}
+\item \textbf{Cap:} across three coordination modes the cap turned $+415^\circ$ to $+419^\circ$, with bottle tilt at most $0.69^\circ$. That run used Gazebo's damping-only cap. With the 6\,N hand the cap turned $323^\circ$ of $360^\circ$, and the peak torque was $0.185\Nm$ against the $0.2\Nm$ a real cap needs.
+\item \textbf{Drawer:} it opened 113.7 of 117\,mm. The grip delivers 9.9 to 12.3\,N against 10\,N of friction, so it stopped 3.3\,mm short.
+\end{itemize}
+Cap torque is $2\mu F r$ (Eq.~2.2), and the pull is about 22\,N at $\mu = 1.5$.''
+\end{say}
+\sg{§9}
+\ifasked{The sim cap has damping only. Real joint friction locks it in DART, so this shows motion and coordination, not a real cap breaking loose.}
+
+\slide{5}{RQ3, actuator choice and placement}{55 s}{SJM}
+\begin{say}
+``Torque is $g$ times the sum of mass times distance (Eq.~2.4).
+\begin{itemize}
+\item The arm alone needs $1.74\Nm$ at the shoulder; with 0.5\,kg at 0.43\,m that becomes $3.85\Nm$.
+\item We design for twice that, $7.7\Nm$.
+\item So the shoulder uses a NEMA~23 with a 30:1 printed cycloid. Our first sizing pass used 15:1, and the latest cycloidal design gives 30:1.
+\item The other joints use NEMA~17s: elbow 30:1, then 15, 15, 10 and direct drive.
+\end{itemize}
+Even so, the actuators alone weigh 6.94\,kg, more than the 5\,kg rating. Moving the shoulder and elbow motors to the mast moves the centre of mass back 9.2\,mm, but the base still carries 11.55\,kg. The gear mass is still uncertain while we choose the gear material.''
+\end{say}
+\sg{§2, §3, §4}
+\ifasked{``15:1 or 30:1?'' 30:1. 15:1 was the first motor-sizing pass (EXP-D).}
+
+\slide{6}{RQ4, base stability}{45 s}{SJM}
+\begin{say}
+``The tip margin is the support edge minus the centre of mass (Eq.~2.11).
+\begin{itemize}
+\item With the motors on the mast, the centre of mass is at 179.7\,mm, 29.7\,mm beyond the 150\,mm edge, so it tips at rest.
+\item Across 152 loaded poses the worst margins are $-53$, $-33$, $-8$ and $-19$\,mm for the four layouts.
+\item A wider deck with casters gives $+57.5$\,mm on paper, but a mobile base would need at least a 30\,kg rating.
+\end{itemize}
+So the direction agreed with the M.Tech mentor is a stationary base.''
+\end{say}
+\sg{§7}
+\ifasked{This is a calculation. There is no usable tipping video because the sim model weighed 20.3\,kg instead of 11.55\,kg.}
+
+\slide{7}{RQ5, printed cycloidal gear}{55 s}{DVT}
+\begin{say}
+``A cycloidal drive rolls a 30-lobe disc inside 31 ring pins, so one motor turn moves the disc one lobe: 30:1 in a single flat stage. The weak point is where the plastic lobe presses on the steel pin. Hertz contact (Eq.~2.10) limits PLA to about 25\,MPa.
+\begin{itemize}
+\item PLA, $2\times8$\,mm discs: $4.52\Nm$ with a perfect fit, but with print clearance only about 2.5 of 16 pins touch, so it drops to about 1.1.
+\item ABS, $2\times16$\,mm discs: 13.52 ideal, 3.16 with clearance.
+\end{itemize}
+Both fall short of $7.7\Nm$ once clearance is included. The next step is to bench-test the ABS stage.''
+\end{say}
+\sg{§5, §6}
+\ifasked{``Did you check the disc itself?'' FEA of the disc body gives 1.6\,MPa at $4.52\Nm$, about $30\times$ below yield, so the lobe--pin contact sets the limit.}
+
+\slide{8}{RQ5, shoulder hold in Gazebo}{40 s}{DVT}
+\begin{say}
+``We capped the shoulder torque at each gear's capacity with 0.5\,kg in the hand.
+\begin{itemize}
+\item At $1.1\Nm$ it sagged $17^\circ$.
+\item At $4.5\Nm$, the ideal-fit PLA value, it held, with little margin over the roughly 3.7 to $3.85\Nm$ needed.
+\item The $12\Nm$ run checks the controller, and $13.5\Nm$ also held.
+\end{itemize}
+These are torque limits imposed in simulation, so the printed stage still needs a physical bench test.''
+\end{say}
+\sg{§6 (Gazebo check)}
+
+\slide{9}{RQ6, spherical parallel wrist}{45 s}{SJM}
+\begin{say}
+``The M.Tech mentor suggested a spherical parallel wrist to cut mass and energy. The published wrist only tilts about $\pm75^\circ$. The cap grip is inside that range, but the $90^\circ$ side grip is outside. So we added one serial pitch joint. On paper the hybrid reaches both grips to within $0.05^\circ$ and saves 270 to 290\,g. On the full robot in Gazebo the cap tool aimed to $0.39^\circ$, but the side grip stalled near a singularity. We estimated the mass saving; energy is not yet measured.''
+\end{say}
+\sg{§10}
+
+\slide{10}{Conclusions}{25 s}{SJM}
+\begin{say}
+``To sum up:
+\begin{itemize}
+\item \textbf{Ruled out:} NEMA~23 at every joint, the current 6-DOF layouts on this base, counterweight fixes, and the PLA $2\times8$\,mm gear.
+\item \textbf{Kept:} 7-DOF or a task-specific 6-DOF, base-mounted belt drive, the ABS $2\times16$\,mm gear after a bench test, a stationary base, and the hybrid wrist.
+\end{itemize}
+Our immediate next step is to bench-test one printed cycloidal stage. Thank you.''
+\end{say}
+
+\section{Backup slides (Q\&A only)}
+\begin{itemize}
+\item \textbf{B1, cycloid profile and contact:} 30 lobes, 31 pins, 1.1\,mm eccentricity, 25\,MPa allowable. Study guide §5--6.
+\item \textbf{B2, belt drive:} 169\,N at $3.41\Nm$ ($F=\tau/r_p$, pulley radius about 20\,mm). EXP-K was planned, not run. Study guide §10.
+\item \textbf{B3, grip force:} about 22\,N at $\mu=1.5$ ($2\times1.5\times(6+1.5)=22.5$). Study guide §9.
+\item \textbf{B4, wrist reach:} $\pm75^\circ$ cone; the $90^\circ$ side grip is outside it. Study guide §10.
+\item \textbf{B5, evidence checks:} applied-force passes were rejected, the cap-angle formula was fixed, Hertz traced the gear limit to the PLA lobe, and the belt readings came from an unsettled arm.
+\item Likely panel questions: study guide §12.
+\end{itemize}
+
+\begin{tcolorbox}[colback=trap!5,colframe=trap!60,boxrule=0.4pt,arc=1pt,left=6pt,right=6pt,top=3pt,bottom=3pt]
+\textbf{Do not say:} 333\,g · 11.71\,kg · $3.74\Nm$ · $27\Nm$ as a requirement · 82.7\,MPa · 419.6/88.3\,MPa · 5.39/23.68\,N\,m · 0.12--0.43\,kg · 91\,\textdegree C · ``metal pins'' · ``10 days''
+\end{tcolorbox}
+
+\end{document}
