@@ -1,0 +1,455 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tcolorbox}
+\usepackage{siunitx}
+\sisetup{per-mode=symbol}
+
+\definecolor{navy}{HTML}{1F4E79}
+\definecolor{trap}{HTML}{8B1A1A}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\newtcolorbox{keybox}[1][]{colback=navy!4,colframe=navy!60,boxrule=0.5pt,arc=1pt,left=6pt,right=6pt,top=4pt,bottom=4pt,title=#1,fonttitle=\bfseries\small,coltitle=white,colbacktitle=navy!80}
+\newtcolorbox{trapbox}{colback=trap!4,colframe=trap!60,boxrule=0.5pt,arc=1pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newcommand{\Nm}{\,\mathrm{N\,m}}
+\newcommand{\illus}{\textit{(illustrative numbers)}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small BTP end-semester study guide}
+\fancyhead[R]{\small IIT Patna, Mechanical Engineering}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+\includegraphics[width=3.2cm]{logo.png}\par\vspace{1cm}
+{\large Indian Institute of Technology Patna\par}
+\vspace{0.3cm}
+{\normalsize Department of Mechanical Engineering\par}
+\vspace{1.8cm}
+{\color{navy}\rule{0.6\textwidth}{0.6pt}\par\vspace{0.4cm}
+{\LARGE\bfseries Study Guide for the End-Semester Presentation\par}
+\vspace{0.3cm}
+{\Large Design study of a two-armed robot on a Kobuki base\par}
+\vspace{0.4cm}\rule{0.6\textwidth}{0.6pt}\par}
+\vspace{1.5cm}
+{\large Sree Jayanth Malladi (2301ME48)\par}
+\vspace{0.2cm}
+{\normalsize Project partner: Dev Vrath Tewatia (2301ME16)\par}
+{\normalsize Guide: Dr.\ Atul Thakur\par}
+\vfill
+\begin{minipage}{0.82\textwidth}\small
+Every project number in this guide comes from the final report. Numbers marked \emph{illustrative} are invented only to teach a step and must not be quoted to the panel. Section, equation and table numbers refer to the final report.
+\end{minipage}
+\vspace{1cm}
+
+{\normalsize 5 December 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+%====================================================
+\section{The story in one page}
+The whole project comes down to one question asked six ways: can two lab-built arms on a small Kobuki base open a bottle cap and pull a drawer while holding \SI{0.5}{kg}? Every number in the deck answers one link in that chain.
+
+\begin{enumerate}
+\item \textbf{The task sets the load.} A \SI{0.5}{kg} object at the end of an arm creates a turning effect (torque) at every joint. The shoulder sees the most, because it is furthest from the hand.
+\item \textbf{The load sets the motor and gear.} Shoulder torque must come from a motor multiplied by a gear, so we need a target such as $7.7\Nm$, and the gear must survive it.
+\item \textbf{Motors and gears have mass.} Heavy motors on the arm add their own torque and push the robot's balance point forward.
+\item \textbf{Mass sets stability.} If the centre of mass moves past the front support edge, the base tips.
+\item \textbf{Geometry sets reach.} The number of joints (6 or 7) decides whether the hand reaches the task without the arm hitting its own base.
+\item \textbf{The wrist sets mass at the tip.} A lighter wrist cuts mass where it costs the most torque.
+\end{enumerate}
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright}p{3.6cm}>{\raggedright}p{4.2cm}X@{}}
+\toprule
+RQ & Question & One-line answer & Key number \\
+\midrule
+RQ1 & 6-DOF or 7-DOF? & Trade-off: 6-DOF only for a workspace laid out for it & Cap coverage 40.74\% vs 35.80\%; 42--52 mm clash with own base \\
+RQ2 & Tasks in physics? & Coordination works; design phase, no verdict & Cap $+415^\circ$, tilt $\le 0.69^\circ$; $0.185$ vs $0.2\Nm$; drawer 113.7 of 117 mm \\
+RQ3 & Which actuators, where? & Lab steppers alone exceed the base rating & Actuators 6.94 kg vs 5 kg; robot 13.31 kg \\
+RQ4 & Can the Kobuki carry it? & Tips even at rest & CoM $188.9\to179.7$ mm vs 150 mm edge \\
+RQ5 & Printed cycloidal gear? & Not as first designed; ABS $2\times16$ mm after a bench test & $4.52$ / ${\sim}1.1\Nm$ vs $7.7\Nm$ \\
+RQ6 & Spherical parallel wrist? & Feasible on paper & Saves 270--290 g; cap tool aimed to $0.39^\circ$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%====================================================
+\section{Torque from first principles (Eq.~2.4)}
+Torque is how strongly a force tries to rotate something about a pivot: force times the perpendicular distance from the pivot to the force's line of action. Hold a \SI{1}{kg} bag with your arm straight out and your shoulder strains; tuck your elbow in and it is easy. The weight did not change; the distance did. That distance is the \textbf{moment arm}, and it is why the shoulder is the hardest joint.
+
+\textbf{Why the concept is needed.} Mass tells you how heavy the arm is, not how hard a motor must work. A motor turns a shaft, so it delivers torque, not force. To choose a motor we must convert ``\SI{0.5}{kg} in the hand'' into newton-metres at each joint.
+
+\subsection{Definition}
+\begin{equation}
+\tau = r\,F_\perp
+\end{equation}
+where $\tau$ is torque (\si{N.m}), $r$ the distance from the joint axis to the point of action (\si{m}), and $F_\perp$ the component of force perpendicular to $r$ (\si{N}). Gravity acts straight down with magnitude $mg$ ($g = \SI{9.81}{m/s^2}$), so only the \emph{horizontal} distance $x$ matters. A mass directly above or below the joint ($x=0$) makes no torque.
+
+\subsection{Derivation of the static joint torque}
+\textbf{Given:} parts of mass $m_i$ with centres of mass at horizontal distance $x_i$ from the joint. \textbf{Wanted:} the torque the joint must supply to hold the arm still.
+\begin{enumerate}
+\item Each part's weight is $m_i g$, pointing down.
+\item Its torque about the joint is $x_i\,m_i g$.
+\item Torques about one axis add as signed scalars.
+\item Static equilibrium (sum of torques $=0$) means the motor torque cancels the total gravity torque:
+\end{enumerate}
+\begin{equation}
+\boxed{\tau = g\sum_i m_i x_i} \tag{2.4}
+\end{equation}
+\textbf{Assumptions:} the arm is still or slow (no inertia term $I\alpha$), links are rigid, and $x_i$ is taken in the worst pose, the arm horizontal, where every $x_i$ is largest. If the arm accelerates, $I\alpha$ adds to this, which is one reason for a safety margin.
+
+\textbf{Units:} $\si{m/s^2}\times\si{kg}\times\si{m} = (\si{kg.m/s^2})\,\si{m} = \si{N.m}$.
+
+\subsection{Worked example: shoulder, horizontal arm}
+\textbf{Problem.} Payload \SI{0.5}{kg} at \SI{0.430}{m}; the arm's self-weight torque is $1.741\Nm$ (from the report). Find the shoulder torque.
+\begin{align*}
+\tau_{\text{payload}} &= 0.5 \times 9.81 \times 0.430 = 2.109\Nm\\
+\tau &= 2.109 + 1.741 = \mathbf{3.85\Nm}
+\end{align*}
+\textbf{Interpretation.} This is the bare minimum that only balances gravity. Any less and the arm sags, as Gazebo showed at $1.1\Nm$ (a $17^\circ$ sag). \textbf{Sanity check:} the payload contributes more than half the torque though it weighs less than the arm, because it has the longest moment arm.
+
+\begin{trapbox}
+\textbf{Trap.} Use the horizontal distance, not the length along a tilted link. A link of length $L$ pointing $60^\circ$ upward has horizontal distance $L\cos 60^\circ = L/2$.
+\end{trapbox}
+
+%====================================================
+\section{The payload equation and the 7.7 N\,m target (Eq.~2.5)}
+The shoulder needs $3.85\Nm$ to balance \SI{0.5}{kg}; we design for twice that, $\mathbf{7.7\Nm}$. Eq.~2.5 runs the same physics backwards: given a gear that can take $T$, how much payload can the arm hold?
+
+\subsection{Why a factor of 2}
+A design that only just balances gravity fails as soon as anything changes. (i) The arm accelerates when it starts, adding inertia torque. (ii) A stepper's torque falls as it spins faster. (iii) Masses and motor ratings are catalogue values, not measurements. A factor of 2 on torque covers all three without a full dynamic model.
+
+\subsection{Derivation}
+\textbf{Given:} gear torque limit $T$, self-weight torque $1.741\Nm$, payload lever $L = \SI{0.430}{m}$. \textbf{Wanted:} the largest payload $m_p$.
+\begin{align*}
+\frac{T}{2} &\ge 1.741 + m_p\,g\,L && \text{(usable torque covers gravity)}\\
+\frac{T}{2} - 1.741 &\ge m_p\,g\,L && \text{(subtract self-weight)}\\
+m_p &= \frac{T/2 - 1.741}{9.81\times 0.430} && \text{(divide by } gL>0\text{; equality at the limit)} \tag{2.5}
+\end{align*}
+$T/2$ is the torque you allow yourself to use; subtracting $1.741$ removes what the arm spends holding itself up; the remainder divided by $g\times$lever is the mass you can hang at the hand.
+
+\subsection{Checks}
+\begin{itemize}
+\item \textbf{Limiting case:} $T = 2\times1.741 = 3.48\Nm$ gives $m_p = 0$: the gear only just holds the empty arm with margin. Smaller $T$ gives negative $m_p$: the arm cannot hold itself.
+\item \textbf{Reverse check:} $m_p = 0.5$ gives $T = 2(1.741 + 0.5\times9.81\times0.430) = 2\times3.85 = 7.7\Nm$.
+\end{itemize}
+
+\subsection{Worked example: PLA gear, ideal fit}
+With $T = 4.52\Nm$: $T/2 = 2.26$; $2.26 - 1.741 = 0.519\Nm$; $m_p = 0.519/4.218 = \mathbf{0.12\ kg}$. A perfect print holds about a quarter of the target with margin. With print clearances ($T\approx1.1\Nm$), $T/2 = 0.55 < 1.741$: the stage cannot hold even the empty arm with margin. This is the core RQ5 result.
+
+\begin{trapbox}
+\textbf{Do not confuse the two margins.} The gear uses a factor of 2 on torque (Eq.~2.5). The motor acceptance rule (Sec.~2.5) uses 50\% of catalogue holding torque, then a safety factor of 1.5. They are different checks on different parts.
+\end{trapbox}
+
+%====================================================
+\section{Gear ratio and motor choice (RQ3)}
+A gear trades speed for torque. A reduction of ratio $i$ multiplies torque by $i$ and divides speed by $i$, less losses:
+\begin{equation}
+\tau_{\text{out}} = \eta\, i\, \tau_{\text{motor}},\qquad \omega_{\text{out}} = \omega_{\text{motor}}/i
+\end{equation}
+with efficiency $0<\eta\le1$. The reason is energy conservation: power $=\tau\omega$, and a gearbox cannot create power.
+
+\subsection{Why steppers, and which ones}
+Steppers were used because the lab has them, they give high torque at low speed and they hold position without a sensor. The lab motors carry no reliable branding; a reverse image search matched the shoulder motor to a NEMA~23 (Accu NEMA23-56-3-1.8), whose catalogue values were used. NEMA~23 and NEMA~17 are standard frame sizes (2.3 and 1.7 inch faces): a bigger frame gives more torque and more mass.
+\begin{enumerate}
+\item \textbf{NEMA 23 everywhere was ruled out:} 14 motors at about \SI{0.7}{kg} is about \SI{10}{kg}, twice the base rating, before links or electronics.
+\item \textbf{NEMA 23 at the shoulder only (EXP-D):} the shoulder carries the largest gravity torque and needs $5.89\Nm$ with a 15:1 stage. The other joints need much less, so lighter NEMA~17s were used with 30:1, 15:1 and 10:1 reductions; the yaw joint is easiest because its axis is vertical.
+\end{enumerate}
+Even so, actuators for two arms weigh \SI{6.94}{kg} against the \SI{5}{kg} rating, and the whole robot is \SI{13.31}{kg}.
+
+\subsection{Motor acceptance rule}
+A motor passes if $0.5\times(\text{holding torque})\times i \ge 1.5\times(\text{joint torque})$. The 50\% exists because holding torque is a standstill value.
+
+\illus\ A $1.0\Nm$ motor through 15:1 gives $0.5\times1.0\times15 = 7.5\Nm$; the shoulder needs $1.5\times5.89 = 8.8\Nm$, so it fails. A $1.2\Nm$ motor gives $9.0\Nm$ and passes.
+
+\begin{keybox}[Key insight for RQ5]
+A gear multiplies torque only if it survives it. A stronger motor does not help when the printed lobes crush first. The PLA stage limits the joint to $4.52\Nm$ whatever motor sits behind it, which is why the gear, not the motor, became the research question.
+\end{keybox}
+
+\begin{trapbox}
+\textbf{Be ready.} The motor sizing (EXP-D) quotes a 15:1 shoulder stage; the cycloidal stage of Sec.~2.6 is 30:1. The $5.89\Nm$ figure also exceeds the $3.85\Nm$ used for the gear, because they came from different sizing passes. Agree with Dev which to quote, and say plainly that the gear design came after the first motor sizing.
+\end{trapbox}
+
+%====================================================
+\section{What a cycloidal gear is (Eqs.~2.6--2.9)}
+A cycloidal drive gets a large reduction (30:1 here) in one flat stage by rolling a wavy disc around a ring of pins. Spur gears give about 5:1 per stage, so 30:1 would need two or three stages, more parts and more backlash. A cycloidal stage is compact, shares load across many lobes and can be 3D-printed.
+
+\subsection{How it moves}
+A fixed ring carries 31 round pins. Inside sits a disc with 30 lobes. The motor shaft carries an eccentric bearing offset by $e = \SI{1.1}{mm}$.
+\begin{enumerate}
+\item As the motor turns, the eccentric drives the disc around a small circle: it wobbles rather than spinning with the motor.
+\item With one lobe fewer than pins, the disc cannot slide round; each lobe rolls into the next gap.
+\item After one motor turn the disc has moved back by one lobe, $1/30$ of a turn, in the opposite direction.
+\item Holes in the disc fit over four steel output pins, which pick up the slow rotation. The holes are larger than the pins by $2e$, so the pins follow the rotation but not the wobble.
+\end{enumerate}
+
+\subsection{Reduction ratio}
+\begin{equation}
+i = \frac{N_{\text{lobes}}}{N_{\text{pins}} - N_{\text{lobes}}} = \frac{30}{31-30} = 30 \tag{2.6}
+\end{equation}
+Each motor turn advances the disc by $(N_{\text{pins}}-N_{\text{lobes}})$ lobes, here one lobe or $1/30$ of a revolution. A difference of 2 (29 lobes, 31 pins) would give $29/2 = 14.5$. \textbf{Check:} output pin hole $= 8 + 2\times1.1 = \SI{10.2}{mm}$, as in the report.
+
+\subsection{Disc profile}
+The lobe outline is an epitrochoid offset inward by the pin radius:
+\begin{align}
+x &= R\cos\varphi - R_r\cos(\varphi+\psi) - e\cos(N\varphi) \tag{2.7}\\
+y &= -R\sin\varphi + R_r\sin(\varphi+\psi) + e\sin(N\varphi) \tag{2.8}\\
+\psi &= \operatorname{atan2}\!\left(\sin((1-N)\varphi),\ \frac{R}{eN} - \cos((1-N)\varphi)\right) \tag{2.9}
+\end{align}
+$R = \SI{60}{mm}$ is the pin-circle radius, $R_r = \SI{3.5}{mm}$ the pin radius, $e = \SI{1.1}{mm}$ the eccentricity, $N = 31$ the number of pins, and $\varphi\in[0,2\pi]$ traces the outline. $\psi$ is the angle of the contact normal between disc and pin. The $R$ term places you on the pin circle, the $e$ term adds the wobble ($N$ times per turn, which makes the lobes), and the $R_r$ term steps inward by one pin radius along the contact normal, turning the path of pin centres into the real disc edge.
+
+\textbf{A caught mistake:} the first profile (EXP-D) used a wrong angle and an eccentricity of about half the pin circle; the curve did not close and was withdrawn.
+
+%====================================================
+\section{Hertz contact: why the PLA lobe limits the gear (Eq.~2.10)}
+The printed gear fails where a soft PLA lobe presses on a hard steel pin, at about \SI{25}{MPa}. The limit is $4.52\Nm$ with an ideal fit and about $1.1\Nm$ with print clearances, against $7.7\Nm$ needed.
+
+\subsection{The problem Hertz solved}
+Two cylinders touch in theory along a line of zero width, so force/area would be infinite. Real materials squash into a thin contact strip. Hertz (1882) found its width and peak pressure. Plain $F/A$ cannot, because $A$ depends on the deformation.
+
+\subsection{Formula}
+\begin{equation}
+p_{\max} = \sqrt{\frac{F\,E'}{\pi\,L\,R'}} \tag{2.10}
+\end{equation}
+\begin{itemize}
+\item $F$: force pressing one lobe on one pin (\si{N}); $L$: contact length, the disc thickness (\si{m}).
+\item $R'$: effective radius, $\dfrac{1}{R'} = \dfrac{1}{R_1} + \dfrac{1}{R_2}$ for two convex surfaces; a sharper curve concentrates load.
+\item $E'$: effective modulus, $\dfrac{1}{E'} = \dfrac{1-\nu_1^2}{E_1} + \dfrac{1-\nu_2^2}{E_2}$ ($E$ Young's modulus, $\nu$ Poisson's ratio).
+\end{itemize}
+The $1/E'$ sum behaves like springs in series: the softer material dominates. With PLA ($\approx\SI{3.5}{GPa}$) against steel ($\SI{210}{GPa}$), $E'\approx\SI{4}{GPa}$, set almost entirely by the PLA. So \textbf{making the pins metal changes nothing}: they were already steel.
+
+\subsection{Reading the square root}
+Rearranged for the force one pin can carry at an allowable pressure $p_a$:
+\begin{equation}
+F_{\text{allow}} = \frac{p_a^2\,\pi\,L\,R'}{E'}
+\end{equation}
+\begin{itemize}
+\item \textbf{Thickness is linear:} double $L$ and each pin carries twice the force, so the torque limit doubles. Hence $2\times16$ mm beats $2\times8$ mm.
+\item \textbf{Softer is better:} lower $E'$ spreads the contact. ABS is less stiff than PLA, hence about $1.5\times$ better.
+\item \textbf{Bigger pins barely help:} $R'$ is capped by the lobe curvature.
+\end{itemize}
+
+\subsection{Worked example \illus}
+\textbf{Problem.} A PLA disc \SI{8}{mm} thick presses on a steel pin with $F = \SI{50}{N}$; take $E' = \SI{3.95}{GPa}$, $R' = \SI{3}{mm}$. Is \SI{25}{MPa} exceeded?
+\begin{align*}
+F E' &= 50\times3.95\times10^{9} = 1.98\times10^{11}\\
+\pi L R' &= \pi\times0.008\times0.003 = 7.54\times10^{-5}\\
+p_{\max} &= \sqrt{2.62\times10^{15}} = 5.1\times10^{7}\ \mathrm{Pa} = \mathbf{51\ MPa}\quad\text{(about twice the allowable: fails)}\\
+F_{\text{allow}} &= \frac{(25\times10^6)^2\times7.54\times10^{-5}}{3.95\times10^{9}} = \mathbf{11.9\ N}\ \text{per pin}
+\end{align*}
+At $L = \SI{16}{mm}$, $F_{\text{allow}} = \SI{23.9}{N}$: linear, as claimed. The real limits came from the cycloidgen tool, which uses the actual lobe curvature and load sharing; these numbers only show the trend.
+
+\subsection{Why print clearances cut the limit to about a quarter}
+In an ideal stage about 16 of the 31 pins share the load. With a \SI{0.22}{mm} clearance only about 2.5 pins touch at once, so each carries far more force and the pressure limit arrives much sooner: $4.52\to{\sim}1.1\Nm$. This is the largest unknown, so the next step is a \textbf{physical bench test}, not more simulation.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lccl@{}}
+\toprule
+Option & Ideal fit (\si{N.m}) & With clearances (\si{N.m}) & Meets 7.7? \\
+\midrule
+PLA $2\times8$ mm (first design) & 4.52 & ${\sim}1.1$ & No \\
+ABS $2\times16$ mm (proposed) & 13.52 & 3.16 & Only near ideal fit \\
+Al 7075, machined & 61.4 & 12.9 & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Gazebo check.} With the shoulder torque capped at each option and \SI{0.5}{kg} in the hand, the arm sagged $17^\circ$ at $1.1\Nm$ and held at $4.5$ and $13.5\Nm$; a $12\Nm$ run first proved the controller holds. This matches the calculation ($3.85\Nm$ bare minimum), with $4.5\Nm$ holding with almost no margin. Single runs; the payload is a mass on the hand link and is not drawn.
+
+%====================================================
+\section{Tipping: centre of mass and support edge (Eq.~2.11)}
+With the lab motors the centre of mass sits \SI{179.7}{mm} forward, past the front support edge at \SI{150}{mm}, so the robot tips even with the arms at rest.
+
+\subsection{Physical picture}
+Join the floor contact points (wheels, casters): that outline is the \textbf{support polygon}. Gravity acts as if all mass sat at the \textbf{centre of mass} (CoM). If the CoM, seen from above, lies inside the polygon, the weight presses the robot down. If it passes an edge, the weight makes a torque about that edge and the robot rolls over it.
+
+\subsection{Derivation}
+\textbf{Given:} masses $m_i$ at forward positions $x_i$. \textbf{Wanted:} where the combined weight acts. The combined weight must make the same torque about the origin as all parts together: $x_{\text{CoM}}\,g\sum m_i = g\sum m_i x_i$. Cancelling $g$:
+\begin{equation}
+x_{\text{CoM}} = \frac{\sum m_i x_i}{\sum m_i},\qquad s = x_e - x_{\text{CoM}} \tag{2.11}
+\end{equation}
+$x_e$ is the front edge and $s$ the \textbf{tip margin}: $s>0$ stable, $s<0$ tips. The numerator is the same $\sum m_i x_i$ as in Eq.~2.4: joint torque and base tipping are the same physics about different pivots.
+
+\subsection{Worked example}
+\illus\ A \SI{4}{kg} base at $x=0$ carries \SI{2}{kg} of arms with CoM at \SI{0.30}{m}; edge at \SI{0.15}{m}.
+\begin{align*}
+x_{\text{CoM}} &= \frac{4\times0 + 2\times0.30}{6} = 0.100\ \mathrm{m}, & s &= +50\ \mathrm{mm}\ \text{(stable)}\\
+\text{add } 0.5\ \mathrm{kg}\text{ at }0.43\ \mathrm{m}: \quad x_{\text{CoM}} &= \frac{0.815}{6.5} = 0.125\ \mathrm{m}, & s &= +25\ \mathrm{mm}
+\end{align*}
+The payload took half the margin. \textbf{Real robot (EXP-L):} CoM \SI{188.9}{mm} with motors on the arm, \SI{179.7}{mm} after moving shoulder and elbow motors to the mast; against \SI{150}{mm}, margins of about $-39$ and $-30$ mm. Moving the motors helped only \SI{9.2}{mm} because their mass stays on the same small base.
+
+\subsection{Results to know}
+\begin{itemize}
+\item Worst margins over 152 poses with \SI{0.5}{kg} (EXP-E): V0 $-53$, V1 $-33$, V2 $-8$, V3 $-19$ mm.
+\item A \SI{0.5}{kg} counterweight with V2 just passed ($+0.001$ mm) at \SI{14.14}{kg} total.
+\item A wider deck with four passive casters gave $+57.5$ mm (EXP-F), but the robot is still about \SI{8.8}{kg} over; a mobile base would need a rating of at least \SI{30}{kg}.
+\item Direction agreed with the M.Tech mentor: a \textbf{stationary base} in a fixed environment.
+\end{itemize}
+\begin{trapbox}
+\textbf{Honest limitation.} No usable Gazebo tipping video: the sim model weighed \SI{20.3}{kg} instead of \SI{11.55}{kg} and started already tipped. The result rests on calculation, consistent across four experiments.
+\end{trapbox}
+
+%====================================================
+\section{6-DOF or 7-DOF: degrees of freedom and coverage (Eq.~2.1)}
+A 6-DOF arm reached every cap placement the 7-DOF arm reached (40.74\% vs 35.80\% of the grid), but its links hit the robot's own base and mast by 42--52 mm. The answer is a trade-off: 6-DOF for a workspace laid out for it, 7-DOF for a general workspace.
+
+\subsection{Degrees of freedom}
+A DOF is one independent way of moving. A rigid body in space has six: three positions and three orientations (roll, pitch, yaw). To place a hand at any position \emph{and} angle, an arm needs at least six independent joints.
+
+\subsection{Redundancy: why a seventh joint helps}
+With six joints, a hand pose fixes the arm apart from a few discrete solutions (elbow up or down). With seven, one DOF is left over: keep your palm flat on a table and you can still swing your elbow in an arc. That arc is the \textbf{elbow swivel circle} (slide 3). The spare DOF moves the elbow away from the base, mast or other arm while the hand stays on the task. Mid-term result: adding shoulder roll turned a 19.6 mm self-collision into 2.0 mm clearance.
+
+\subsection{Coverage}
+Each task was placed at 81 positions on a $9\times9$ grid ($x$ 0.20--0.40 m, $y$ $-0.10$ to $+0.10$ m, 25 mm steps). A placement is solved if a collision-free plan exists with every clearance $\ge 2$ mm.
+\begin{equation}
+C = \frac{n_{\text{solved}}}{n_{\text{grid}}} \tag{2.1}
+\end{equation}
+\textbf{Check:} 7-DOF $29/81 = 35.80\%$; 6-DOF $33/81 = 40.74\%$; drawer $34/42 = 80.95\%$ of the 7-DOF region. Pass rule set in advance: 6-DOF must solve $\ge 90\%$ of the 7-DOF placements with all clearances $\ge2$ mm. It passed coverage for the cap but failed clearance.
+
+\subsection{Why shared planning did not help}
+P0 plans each arm alone, P1 treats one arm's motion as a moving obstacle, P2 searches both together. P1 and P2 gave no gain: coordination only removes collisions \emph{between} arms, while the limit was each arm hitting the robot's own body. 46 design changes per task and 54 mast and shoulder geometries were tried; none passed.
+
+\begin{trapbox}
+\textbf{Trap.} ``The 6-DOF covers more, so it is better'' is wrong. A larger coverage that fails the clearance rule is not a pass.
+\end{trapbox}
+
+%====================================================
+\section{Task physics: cap torque and drawer pull (Eqs.~2.2--2.3)}
+A friction grip can only twist or pull as hard as friction allows. The 6 N hand delivered $0.185\Nm$ in Gazebo against the $0.2\Nm$ a real cap needs; the drawer moved 113.7 of 117 mm before the pads slipped.
+
+\subsection{Friction}
+Pads squeezed with normal force $F$ resist sliding up to $\mu F$. The hands have no hooks, so friction is the only way to transmit force. Effective pad $\mu = 1.5$ in simulation.
+
+\subsection{Cap torque}
+Two fingers squeeze from opposite sides with force $F$; each can push tangentially up to $\mu F$, both at radius $r_c$, both turning the same way:
+\begin{equation}
+\tau_{\text{cap}} = 2\,\mu\,F\,r_c \tag{2.2}
+\end{equation}
+\textbf{Worked example.} $r_c = \SI{0.015}{m}$, $\mu = 1.5$. 6 N hand: $2\times1.5\times6\times0.015 = \mathbf{0.27\Nm}$ (enough). 1.5 N hand: $\mathbf{0.068\Nm}$ (about a third). Swapping hands (EXP-I, I-1) gave $0.185\Nm$ in Gazebo, below the ideal because simulated contact is imperfect; the 1.5 N hand reached $0.079\Nm$, 2.5 times short.
+
+\textbf{Limitation.} The Gazebo cap has only damping; real friction locks the joint in DART even at $3\Nm$. The run shows motion and coordination (cap $+415^\circ$ to $+419^\circ$, bottle tilt $\le0.69^\circ$), not a real cap breaking loose.
+
+\subsection{Drawer pull}
+\begin{equation}
+F_{\text{pull}} = 2\,\mu\,(F_L + F_R) \tag{2.3}
+\end{equation}
+\textbf{Check:} $2\times1.5\times(6+1.5) = 22.5$ N (report: about 22 N); 15 N at $\mu=1$. The drawer needs 10 N; the grip delivered a steady 9.9--12.3 N, at the slip limit, so it stopped 3.3 mm short.
+
+%====================================================
+\section{Spherical parallel wrist and belt drive}
+Both attack mass far from the shoulder: every gram at the hand costs torque through the longest moment arm (Eq.~2.4) and pushes the CoM forward (Eq.~2.11).
+
+\subsection{Serial vs parallel}
+A \textbf{serial} wrist stacks three joints; each motor rides on the one before. A \textbf{parallel} mechanism connects the platform to the base through several legs, so the motors can sit on the base. A spherical parallel mechanism (SPM) has three legs arranged so the platform only rotates about one fixed point, the wrist centre.
+
+\subsection{Why a hybrid}
+The published SPM (Walia et al.\ 2025, suggested by the M.Tech mentor) tilts only about $\pm75^\circ$. The cap grip points down, inside the cone; the $90^\circ$ side grip lies outside. The hybrid adds one serial pitch joint $j_{5s}$ ahead of the SPM to swing the cone over.
+
+\subsection{Tool direction}
+\begin{equation}
+\mathbf{t} = R_y(j_{5s})\,R_y(c)\,R_z(b)\,R_x(a)\,\hat{\mathbf{z}} \tag{2.13}
+\end{equation}
+Read right to left: start with the tool along $\hat{\mathbf z}$, rotate by the SPM platform angles $a$ (about $x$), $b$ (about $z$), $c$ (about $y$), then by $j_{5s}$ (about $y$). Order matters because rotations about different axes do not commute.
+
+\textbf{Convention.} The report uses column vectors. In the row-vector convention the same result is
+\[
+\mathbf t^{\mathsf T} = \hat{\mathbf z}^{\mathsf T}\,R_x(a)^{\mathsf T}\,R_z(b)^{\mathsf T}\,R_y(c)^{\mathsf T}\,R_y(j_{5s})^{\mathsf T},
+\]
+since transposing reverses the order, and $R^{\mathsf T} = R^{-1}$ for a rotation.
+
+\subsection{Results to know}
+\begin{itemize}
+\item Both grips reachable on paper to within $0.05^\circ$; actuator torque $0.17\Nm$ each at \SI{0.5}{kg}.
+\item Wrist mass about 280--300 g vs about 570 g serial: saves 270--290 g.
+\item Full robot in Gazebo: cap tool aimed to $0.39^\circ$ (video). The side grip, solved offline to $0.00^\circ$, stalled near pitch $-90^\circ$, close to a \textbf{singularity} (a pose where the mechanism loses a direction of motion and small motions need very large torques).
+\item The energy saving is the motivation, not a measured result.
+\end{itemize}
+
+\subsection{Belt drive}
+Moving a motor to a mast removes its mass from the arm; a timing belt carries the torque:
+\begin{equation}
+F_{\text{belt}} = \tau / r_p \tag{2.12}
+\end{equation}
+\textbf{Check:} 169 N at $3.41\Nm$ gives $r_p = 3.41/169 = \SI{0.020}{m}$. 169 N is high for a GT2 belt. The belt-selector concept (EXP-K) was specified but not run: future work only.
+
+%====================================================
+\section{Notebook summary}
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l>{$}l<{$}>{\raggedright}X>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+Eq. & \text{Formula} & What it answers & Key assumption \\
+\midrule
+2.1 & C = n_{\text{solved}}/n_{\text{grid}} & Share of task grid reached & Clearance $\ge2$ mm \\
+2.2 & \tau_{\text{cap}} = 2\mu F r_c & Twist of a two-finger grip & No slip; $\mu=1.5$ \\
+2.3 & F_{\text{pull}} = 2\mu(F_L+F_R) & Pull of two grips & Two pad faces per grip \\
+2.4 & \tau = g\textstyle\sum m_i x_i & Static joint torque & Still arm, worst pose \\
+2.5 & m_p = \frac{T/2-1.741}{9.81\times0.430} & Payload a gear allows & Factor 2 on torque \\
+2.6 & i = \frac{N_l}{N_p-N_l} = 30 & Cycloidal reduction & One lobe fewer than pins \\
+2.10 & p_{\max} = \sqrt{FE'/(\pi L R')} & Lobe--pin contact pressure & Elastic line contact \\
+2.11 & s = x_e - \frac{\sum m_i x_i}{\sum m_i} & Whether the base tips & Static, flat floor \\
+2.12 & F_{\text{belt}} = \tau/r_p & Belt tension & Inextensible belt \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{How they connect.} The same $\sum m_i x_i$ appears in Eq.~2.4 (torque about a joint) and Eq.~2.11 (balance about the wheel edge): moving mass toward the base helps both, linking RQ3, RQ4 and RQ6. Eq.~2.5 is Eq.~2.4 rearranged with a margin; Eq.~2.10 decides whether the gear can deliver what Eq.~2.5 needs.
+
+\subsection*{Numbers that must come out right}
+\begin{itemize}
+\item \SI{0.5}{kg} payload, \SI{0.430}{m} lever, $3.85\Nm$ minimum, $7.7\Nm$ with factor 2.
+\item Gear: PLA $4.52$ / ${\sim}1.1\Nm$; ABS $2\times16$ mm $13.52$ / $3.16\Nm$; ratio 30:1; about 25 MPa allowable.
+\item Base: 5 kg rating; on-board 11.55 kg; robot 13.31 kg; actuators 6.94 kg; CoM $188.9\to179.7$ mm vs 150 mm; margins $-53/-33/-8/-19$ mm; base $\ge30$ kg needed.
+\item DOF: 40.74\% vs 35.80\%; drawer 80.95\%; 42--52 mm clash; 0 of 54 geometries.
+\item Tasks: cap $+415^\circ$ to $+419^\circ$, tilt $\le0.69^\circ$; $0.185$ vs $0.2\Nm$; drawer 113.7 of 117 mm.
+\item Wrist: $\pm75^\circ$ cone; saves 270--290 g; aimed to $0.39^\circ$.
+\item Say ``we ran 25 experiments''. Never quote 333 g, $3.74\Nm$, $27\Nm$ as a need, 0.12--0.43 kg, or 91\,\textdegree C.
+\end{itemize}
+
+\section{Likely panel questions}
+\begin{description}[style=nextline,leftmargin=0.6cm,itemsep=3pt]
+\item[Why not buy a metal gearbox?] Lab parts only, and the question was whether a printed stage could work. A machined aluminium disc would reach $61.4$ / $12.9\Nm$.
+\item[Why a factor of 2?] Acceleration torque, stepper torque falling with speed, and unmeasured catalogue data.
+\item[Why does ABS beat PLA if it is weaker?] It is less stiff, so $E'$ is lower and the contact spreads wider (Eq.~2.10): net about $1.5\times$.
+\item[Did you make the pins metal?] They were already steel. The soft PLA lobe fails.
+\item[How do you know the motors are NEMA 23?] No reliable label; reverse image search matched the Accu NEMA23-56-3-1.8. Torque not yet measured (future work).
+\item[Why does the 6-DOF arm cover more but fail?] It collides with its own base by 42--52 mm; coordination cannot fix self-collision.
+\item[Is the cap really opened in simulation?] No. The sim cap has only damping; we show motion, coordination and $0.185$ vs $0.2\Nm$.
+\item[Where is the tipping video?] None usable (sim model 20.3 kg, started tipped). The result is calculation, checked four ways.
+\item[What next?] Bench-test a printed stage with a 0.30 m lever and known weights; measure the motors; choose a stationary or higher-rated base.
+\item[15:1 or 30:1 at the shoulder?] Agree the answer with Dev before 2 PM (Section 4).
+\end{description}
+
+\section{Practice problems}
+Answers are withheld; attempt them first.
+\begin{enumerate}
+\item The ABS stage reaches only $3.16\Nm$ with clearances. Using Eq.~2.5, can it hold the empty arm with a factor of 2? What payload does it allow?
+\item A \SI{0.3}{kg} camera is added at the mast top, \SI{50}{mm} behind the base centre. Using the real CoM of \SI{179.7}{mm} and the \SI{11.55}{kg} on-board load, find the new margin. Does it help much?
+\item With $\mu = 1.0$ instead of 1.5, what cap torque does the 6 N hand give? Is it enough for $0.2\Nm$?
+\item A cycloidal disc has 24 lobes and 25 pins. What is the ratio? What if there are 26 pins?
+\end{enumerate}
+
+\end{document}
