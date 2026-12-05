@@ -1,0 +1,27 @@
+{
+ "max_vonmises_MPa": 7.193959158931364,
+ "hotspot_node": 1807,
+ "hotspot_coords_mm": [
+  -23.134,
+  -31.841
+ ],
+ "dist_to_output_holes_mm": [
+  67.16159048890965,
+  63.2266993326144,
+  5.176771726006225
+ ],
+ "mesh": {
+  "nodes": 8040,
+  "triangles": 15816
+ },
+ "load": {
+  "torque_Nm": 5.0,
+  "force_per_hole_N": 46.2962962962963
+ },
+ "material": {
+  "E_MPa": 2900.0,
+  "nu": 0.35,
+  "thickness_mm": 8.0
+ },
+ "note": "coarse 2D plane-stress disc-body hotspot locator (lobe simplified to a circular plate); corroborates the generator Hertz/fatigue weak point at the output holes/pin"
+}

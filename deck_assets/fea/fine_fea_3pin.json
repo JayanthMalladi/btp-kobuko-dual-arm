@@ -1,0 +1,23 @@
+{
+ "N_pins": 3,
+ "torque_Nm": 4.52,
+ "material": "PLA (E=3.5 GPa, nu=0.36, generator preset)",
+ "force_per_hole_N": 41.851851851851855,
+ "max_vonmises_MPa": 1.07036939442491,
+ "hotspot_node": 9632,
+ "hotspot_mm": [
+  6.914,
+  12.473
+ ],
+ "dist_to_holes_mm": [
+  31.6,
+  31.2,
+  50.3
+ ],
+ "nearest_hole": 1,
+ "mesh": {
+  "nodes": 16794,
+  "triangles": 33185
+ },
+ "note": "fine 2D plane-stress on the REAL lobe outline + real holes (local refinement), ANALYTIC hotspot locator"
+}

@@ -1,0 +1,64 @@
+{
+ "pin_diameter_mm": 6.0,
+ "span_mm": 24.0,
+ "Iz_mm4": 63.61725123519331,
+ "C_mm": 3.0,
+ "torque_Nm": 4.52,
+ "loads_N": {
+  "3-pin": 41.851851851851855,
+  "4-pin": 31.38888888888889
+ },
+ "note": "Euler-Bernoulli pin bending (exact for a slender pin): stress material-independent; material moves deflection + fatigue margin. ANALYTIC, not cert-grade.",
+ "materials": {
+  "PLA": {
+   "E_MPa": 3500.0,
+   "endurance_MPa": 40.0,
+   "note": "FDM PLA endurance (reversed); anisotropy NOT modeled"
+  },
+  "Steel": {
+   "E_MPa": 205000.0,
+   "endurance_MPa": 350.0,
+   "note": "Steel 1045 endurance ~0.5*UTS(580) corrected"
+  }
+ },
+ "PLA": {
+  "3-pin": {
+   "P_N": 41.9,
+   "M_max_Nmm": 251.1,
+   "max_bend_MPa": 11.8,
+   "midspan_deflection_um": 433.1,
+   "end_reaction_N": 20.9,
+   "fatigue_margin_x": 3.38,
+   "fatigue_ok": true
+  },
+  "4-pin": {
+   "P_N": 31.4,
+   "M_max_Nmm": 188.3,
+   "max_bend_MPa": 8.9,
+   "midspan_deflection_um": 324.8,
+   "end_reaction_N": 15.7,
+   "fatigue_margin_x": 4.5,
+   "fatigue_ok": true
+  }
+ },
+ "Steel": {
+  "3-pin": {
+   "P_N": 41.9,
+   "M_max_Nmm": 251.1,
+   "max_bend_MPa": 11.8,
+   "midspan_deflection_um": 7.4,
+   "end_reaction_N": 20.9,
+   "fatigue_margin_x": 29.56,
+   "fatigue_ok": true
+  },
+  "4-pin": {
+   "P_N": 31.4,
+   "M_max_Nmm": 188.3,
+   "max_bend_MPa": 8.9,
+   "midspan_deflection_um": 5.5,
+   "end_reaction_N": 15.7,
+   "fatigue_margin_x": 39.41,
+   "fatigue_ok": true
+  }
+ }
+}
